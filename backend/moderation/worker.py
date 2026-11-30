@@ -84,6 +84,15 @@ def content_snapshot(db, post: Post) -> tuple[str, tuple[str, ...]]:
     return digest, tuple(keys)
 
 
+def attachment_status(db, post: Post, images: tuple[str, ...]) -> str:
+    """'blocked' if any attachment was rejected, 'failed' if any is not ready, else 'ready'."""
+    states = list(db.scalars(select(ImageUpload.processing_status).join(
+        PostMedia, PostMedia.image_upload_id == ImageUpload.id,
+    ).where(PostMedia.post_id == post.id)).all()) if images else []
+    return ("blocked" if "blocked" in states else
+            "failed" if len(states) != len(images) or any(state != "ready" for state in states) else "ready")
+
+
 def eligible_posts(now: datetime):
     """Retry delay and lease expiry determine eligibility, independently of age."""
     return select(Post).join(Space, Post.space_id == Space.id).where(Space.kind.in_(("campus", "college", "community")), Space.deleted_at.is_(None),
@@ -118,11 +127,7 @@ def claim_work(session_factory, settings: Settings, now: datetime) -> Work | Non
             db.commit()
             return None
         digest, images = content_snapshot(db, post)
-        states = list(db.scalars(select(ImageUpload.processing_status).join(
-            PostMedia, PostMedia.image_upload_id == ImageUpload.id,
-        ).where(PostMedia.post_id == post.id)).all()) if images else []
-        asset_status = ("blocked" if "blocked" in states else
-                        "failed" if len(states) != len(images) or any(state != "ready" for state in states) else "ready")
+        asset_status = attachment_status(db, post, images)
         token = uuid4()
         post.moderation_attempts += 1
         post.moderation_claim = token
@@ -166,6 +171,31 @@ def audit_label(result: TextModerationResult) -> tuple[str, float]:
     return label, result.category_scores[category]
 
 
+def screen(work: Work, settings: Settings) -> tuple[TextModerationResult, ContextAssessment | None]:
+    """Provider calls for one claimed post; shared by new-post and report re-screening."""
+    if work.post_type == "link":
+        raise ModerationError("Link destinations are not screened.", code="unsupported_link")
+    if (work.post_type == "image") != bool(work.images):
+        raise ModerationError("Post attachments are inconsistent.", code="invalid_media")
+    if work.asset_status == "failed":
+        raise ModerationError("An attachment could not be processed.", code="image_processing_failed")
+    if work.asset_status == "blocked":
+        return TextModerationResult(flagged=True, categories={"other": True}, category_scores={"other": 1},
+                                    model="image-any-flag-v1", latency_ms=0), None
+    urls = tuple(moderation_image_input(key) for key in work.images)
+    result = moderate_content(work.text, urls)
+    context = None
+    if settings.context_recheck_enabled and work.post_type == "text" and should_recheck(result):
+        context = moderate_context(work.text)
+    return result, context
+
+
+def is_blocked(settings: Settings, work: Work, result: TextModerationResult, context: ContextAssessment | None) -> bool:
+    return candidate_blocks(result, context) if (
+        settings.context_recheck_enabled and work.post_type == "text"
+    ) else result.blocked
+
+
 def finish_work(session_factory, settings: Settings, work: Work,
                 result: TextModerationResult | None, failure: ModerationError | None,
                 now: datetime, context: ContextAssessment | None = None):
@@ -192,9 +222,7 @@ def finish_work(session_factory, settings: Settings, work: Work,
             record_failure(post, settings, now, failure.code, failure.retry_after)
         elif result is not None:
             label, score = audit_label(result)
-            blocked = candidate_blocks(result, context) if (
-                settings.context_recheck_enabled and work.post_type == "text"
-            ) else result.blocked
+            blocked = is_blocked(settings, work, result, context)
             provider_result = result.model_dump()
             if context is not None:
                 provider_result["context_recheck"] = context.model_dump()
@@ -227,20 +255,7 @@ def run_once(session_factory=SessionLocal, settings: Settings | None = None, con
     logger.info("Post screening started worker_id=%s job_id=%s", control.worker_id if control else "manual", work.post_id)
     result, failure, context = None, None, None
     try:
-        if work.post_type == "link":
-            raise ModerationError("Link destinations are not screened.", code="unsupported_link")
-        if (work.post_type == "image") != bool(work.images):
-            raise ModerationError("Post attachments are inconsistent.", code="invalid_media")
-        if work.asset_status == "failed":
-            raise ModerationError("An attachment could not be processed.", code="image_processing_failed")
-        if work.asset_status == "blocked":
-            result = TextModerationResult(flagged=True, categories={"other": True}, category_scores={"other": 1},
-                                          model="image-any-flag-v1", latency_ms=0)
-        else:
-            urls = tuple(moderation_image_input(key) for key in work.images)
-            result = moderate_content(work.text, urls)
-        if settings.context_recheck_enabled and work.post_type == "text" and should_recheck(result):
-            context = moderate_context(work.text)
+        result, context = screen(work, settings)
     except ModerationError as error:
         failure = error
         logger.warning("Post screening failed worker_id=%s job_id=%s code=%s",
@@ -258,11 +273,14 @@ def run_once(session_factory=SessionLocal, settings: Settings | None = None, con
 
 def run_worker(stop: Event, settings: Settings, control: WorkerControl | None = None):
     """One thread per API process; database claims coordinate multiple processes."""
+    # Imported here: report_checks builds on this module's helpers.
+    from moderation.report_checks import run_report_check_once
     last_error = None
     control = control or WorkerControl()
     while not stop.is_set() and not control.paused.is_set():
         try:
-            worked = run_once(settings=settings, control=control)
+            # New posts first; report re-screens use the same provider and retry budget.
+            worked = run_once(settings=settings, control=control) or run_report_check_once(settings=settings, control=control)
             if last_error is not None:
                 logger.info("Moderation worker recovered and resumed screening.")
                 last_error = None

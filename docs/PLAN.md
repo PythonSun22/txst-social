@@ -8,6 +8,64 @@ starting. Cite `FR-` numbers (top of that migration) in commits and PRs.
 
 ---
 
+## Post reports and appeals (`feature/report`, FR-93, FR-96, FR-97, FR-98)
+
+Students report approved posts that automatic screening missed. Each report
+queues an automated re-screening of the post. Either side can then appeal the
+outcome, and a site admin (`profiles.is_admin`, one of the project creators)
+makes the final call. This deliberately adds a staffed human step at the
+appeal stage only; first-pass screening stays automatic.
+
+### Steps
+
+1. Migration `20261130000000_post_reports_and_appeals.sql`:
+   - `post_report_checks` is one queued re-screen per post. Its primary key
+     groups duplicate reports into one job.
+   - `reports.resolution_note` holds the explanation shown to the reporter.
+   - `report_appeals` holds one appeal per person, post and kind.
+   - RLS is on, with no browser policies.
+   - Mirror all of it in `models.py`.
+2. `POST /posts/{id}/report` accepts a reason and optional detail. Only
+   approved posts by someone else can be reported, once per person. The first
+   report queues a re-screen. Later reports join the queued check, and a
+   10-minute cooldown follows each completed check. Report counts never remove
+   anything on their own.
+3. Worker: after new-post screening, re-screen the oldest queued post with the
+   same rules and audit table (`policy_version = report-recheck-v1`).
+   - A flag changes the post to `removed` and resolves its open reports.
+   - A clean result dismisses the open reports with an explanation.
+   - Failures retry with the existing limits. Once retries run out, the
+     reporter sees "Automated review could not be completed."
+4. `POST /posts/{id}/appeal`:
+   - The author can appeal a removal.
+   - A reporter can appeal a dismissal or a check that could not finish.
+   - `GET /reports/mine` lists the caller's reports, removed posts and appeal
+     states.
+5. Admin only:
+   - `GET /admin/appeals` lists appeals with the post, its reports and the
+     latest automated result.
+   - `POST /admin/appeals/{id}/decision` upholds or overturns. Overturning
+     restores or removes the post and closes that post's other open appeals
+     of the same kind.
+   - Admins cannot decide their own appeals.
+6. Frontend:
+   - A Report form on post cards.
+   - A notice on removed posts.
+   - A `/reports` page ("Reports & appeals").
+   - An admin-only `/admin/appeals` review page, linked from `/reports` only
+     when the admin queue loads (`/auth/me` deliberately omits `is_admin`).
+7. Tests, `docs/moderation.md`, README endpoints, AGENTS.md/CLAUDE.md status.
+
+**Constraints:** Approved posts stay visible until a re-screen or an admin
+decides otherwise. Failed checks never count as violations. Granting
+`is_admin` is a data change made by SQL on each database, not a UI action.
+
+**Non-goals:** reporting comments or accounts (FR-99), space-moderator
+queues (FR-98 per space), appeals of posts blocked before publication,
+account suspension, and notifications.
+
+---
+
 ## One-time signup username (FR-01, FR-02, FR-06)
 
 Implemented in the checkout, including the college/major step. Auth/profile tests,
