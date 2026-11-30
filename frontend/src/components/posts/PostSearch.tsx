@@ -5,11 +5,13 @@ import Form from "next/form";
  * which is reserved for a future site-wide search (spaces, people, posts).
  *
  * @param defaultValue - Current query, so the results page can be refined in place.
+ * @param space - Optional space slug; limits the results to that space
  */
-export default function PostSearch({ defaultValue = "" }: { defaultValue?: string }) {
+export default function PostSearch({ defaultValue = "", space }: { defaultValue?: string; space?: string}) {
   return (
     // next/form turns this GET form into a client-side navigation to /search/posts?q=….
     <Form action="/search/posts" role="search" className="mb-3 flex gap-2">
+      {space && <input type="hidden" name="space" value={space} />}
       <input
         type="search"
         name="q"

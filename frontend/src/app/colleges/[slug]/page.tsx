@@ -6,6 +6,7 @@ import SpaceFeed from "@/components/posts/SpaceFeed";
 import { colleges } from "@/lib/colleges";
 import SpaceList from "@/components/spaces/SpaceList";
 import { useSpaces } from "@/components/spaces/SpacesProvider";
+import PostSearch from "@/components/posts/PostSearch";
 
 export default function CollegePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -31,6 +32,7 @@ export default function CollegePage({ params }: { params: Promise<{ slug: string
           Create post
         </Link>
         <div className="mt-3">
+          <PostSearch space={slug} />
           <SpaceFeed space={slug} emptyMessage={`No posts yet. Posts for ${college.name} will show here.`} />
         </div>
       </section>

@@ -12,6 +12,7 @@ import { searchPosts } from "@/lib/search";
 function SearchResults() {
   const q = (useSearchParams().get("q") ?? "").trim();
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const space = useSearchParams().get("space") ?? undefined;
   const [profile, setProfile] = useState<CurrentProfile | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -38,7 +39,7 @@ function SearchResults() {
       if (!q) { setLoading(false); return; }
       setLoading(true);
       try {
-        const [account, page] = await Promise.all([getCurrentProfile(request.signal), searchPosts(q, undefined, request.signal)]);
+        const [account, page] = await Promise.all([getCurrentProfile(request.signal), searchPosts(q, undefined, request.signal, space)]);
         if (active && !request.signal.aborted) { setProfile(account); setPosts(page.items); setCursor(page.next_cursor); }
       } catch (cause) {
         if (active && !request.signal.aborted) setError(cause instanceof Error ? cause.message : "Unable to search.");
@@ -50,14 +51,14 @@ function SearchResults() {
     });
     void load();
     return () => { active = false; controller?.abort(); lifecycle.value++; data.subscription.unsubscribe(); };
-  }, [q]);
+  }, [q, space]);
 
   async function loadMore() {
     if (!cursor || paging.current) return;
     const request = generation.current.value;
     paging.current = true; setMore(true); setError("");
     try {
-      const page = await searchPosts(q, cursor);
+      const page = await searchPosts(q, cursor, undefined, space);
       if (request === generation.current.value) {
         setPosts((current) => [...current, ...page.items.filter((item) => !current.some((p) => p.id === item.id))]);
         setCursor(page.next_cursor);
@@ -73,7 +74,7 @@ function SearchResults() {
         {q && <span className="text-xs text-muted-foreground">Post titles, newest first</span>}
       </div>
       {/* key resets the uncontrolled input when the URL query changes (e.g. browser back). */}
-      <PostSearch key={q} defaultValue={q} />
+      <PostSearch key={q} defaultValue={q} space={space} />
       {!q && <p className="rounded-card border border-border bg-card p-6 text-sm text-muted-foreground">Type part of a post title to search.</p>}
       {loading && <p role="status">Searching…</p>}
       {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
