@@ -12,6 +12,7 @@ const links = [
   { href: "/colleges", label: "Colleges" },
   { href: "/spaces", label: "Spaces" },
   { href: "/profile", label: "Profile" },
+  { href: "/reports", label: "Reports" },
   { href: "/upload-test", label: "Upload test" },
 ];
 

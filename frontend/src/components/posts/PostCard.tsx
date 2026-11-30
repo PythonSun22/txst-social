@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PawIcon from "@/components/ui/PawIcon";
 import ImageViewer from "@/components/images/ImageViewer";
+import ReportPostForm from "@/components/posts/ReportPostForm";
 import { apiRequest } from "@/lib/api";
 import { fetchPost, deletePost, getPostImage, setPostLike, retryPostScreening, type FeedPost } from "@/lib/posts";
 import type { CurrentProfile } from "@/lib/profiles";
@@ -59,6 +60,7 @@ export default function PostCard({ post, profile, onLike, onDelete, onStatus }: 
   const inFlight = useRef(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
+  const [reporting, setReporting] = useState(false);
   const [screening, setScreening] = useState<FeedPost | null>(null);
   const screeningView = screening?.id === post.id ? screening : post;
   const mounted = useRef(true);
@@ -87,6 +89,8 @@ export default function PostCard({ post, profile, onLike, onDelete, onStatus }: 
   }, [post.id, post.status, post.moderation_failed, onStatus]);
   const canLike = !!profile?.email_verified && (post.status === "pending" || post.status === "approved");
   const canDelete = !!profile?.email_verified && post.can_delete;
+  // FR-97: only published posts by someone else; the API enforces the same rule.
+  const canReport = !!profile?.email_verified && post.status === "approved" && profile.id !== post.author_id;
   async function remove() {
     if (!canDelete || inFlight.current) return;
     inFlight.current = true; setBusy(true); setError("");
@@ -131,6 +135,7 @@ export default function PostCard({ post, profile, onLike, onDelete, onStatus }: 
       finally { if (mounted.current) setBusy(false); }
     }}>Retry processing and screening</button>}
     {post.status === "blocked" && <p className="mb-3 text-sm text-muted-foreground">Automatic screening flagged this post, so it has not been published.</p>}
+    {post.status === "removed" && <p className="mb-3 text-sm text-muted-foreground">This post was removed after a report and only you can see it. You can appeal on <Link href="/reports" className="text-primary underline">Reports &amp; appeals</Link>.</p>}
     {post.body && <p className="mb-3 whitespace-pre-wrap break-words text-sm">{post.body}</p>}
     {post.url && /^https?:\/\//i.test(post.url) && <a href={post.url} target="_blank" rel="noopener noreferrer" className="mb-3 block break-all text-sm text-primary underline">{post.url}</a>}
     <div className={`grid gap-3 ${post.media.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -148,12 +153,15 @@ export default function PostCard({ post, profile, onLike, onDelete, onStatus }: 
         ▲ {post.like_count} {post.liked ? "Liked" : "Like"}
       </button>
       <Link href={`/posts/${post.id}`} className="text-muted-foreground underline">{post.comment_count} comments</Link>
+      {canReport && !reporting && <button type="button" onClick={() => setReporting(true)}
+        className="ml-auto rounded-full px-3 py-2 text-muted-foreground underline">Report</button>}
       {canDelete && !confirmDelete && <button type="button" disabled={busy} onClick={() => setConfirmDelete(true)}
         className="ml-auto rounded-full px-3 py-2 text-red-700 disabled:opacity-50">Delete post</button>}
       {!profile && <Link href="/login" className="text-primary underline">Sign in to like</Link>}
       {profile && !profile.email_verified && <span>Verify your email to like posts.</span>}
     </div>
     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+    {canReport && reporting && <ReportPostForm postId={post.id} onClose={() => setReporting(false)} />}
     {canDelete && confirmDelete && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm" role="group" aria-label="Confirm post deletion">
       <p>Delete this post?</p>
       <button type="button" disabled={busy} onClick={() => void remove()}

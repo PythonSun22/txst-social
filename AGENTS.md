@@ -141,7 +141,7 @@ full provider audits; it has not been applied to the shared database.
 
 ## 4. The data model
 
-Eighteen tables of ours, plus Supabase's `auth.users` which we do not own.
+Twenty tables of ours, plus Supabase's `auth.users` which we do not own.
 
 **Identity**
 - `profiles` — a student. `id` is `auth.users.id`. Holds username, the timestamp
@@ -205,7 +205,12 @@ Eighteen tables of ours, plus Supabase's `auth.users` which we do not own.
   with the publication decision; contains no signed image URLs or credentials.
 - `reports` — what a person said. Targets exactly one of a post, a comment, or
   an account. Content reports go to that space's moderators; account reports go
-  to site administrators, enforced by a CHECK constraint.
+  to site administrators, enforced by a CHECK constraint. `resolution_note`
+  explains the outcome to the reporter.
+- `post_report_checks` — one queued automated re-screen per reported post
+  (claim/lease/attempts like new-post screening).
+- `report_appeals` — one appeal per person, post and kind (`removal` by the
+  author, `dismissal` by a reporter), decided by a site admin.
 
 **Conventions throughout:** UUID primary keys; `timestamptz` everywhere, never
 `timestamp`; soft delete via `deleted_at` with partial indexes that exclude
@@ -301,7 +306,12 @@ on query/category changes; category failures preserve other successful results.
 `GET /spaces?q=&kind=college|community` searches active space names and slugs
 with a 25-result cap; descriptions are excluded and unfiltered directory reads are unchanged.
 Search terms are capped at 50 characters and LIKE wildcards are matched literally.
-No additional search migration is required. Reports remain **schema only**.
+No additional search migration is required.
+Post reports work on `feature/report` (FR-97). Each report queues one grouped,
+cooldown-limited automated re-screen. A flag removes the post, and a clean
+result dismisses the reports. Authors can appeal removals and reporters can
+appeal dismissals. Site admins (`profiles.is_admin`) decide on `/admin/appeals`.
+Comment and account reports remain schema only. See `docs/moderation.md`.
 `GET /posts?space=<slug>` reads any space's feed (default `general`). `/colleges`
 shows an animated 2D college carousel linking to `/colleges/[slug]` feeds (FR-13).
 College feed names and slugs remain in `frontend/src/lib/colleges.ts`; presentation copy, themes,

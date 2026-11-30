@@ -22,6 +22,54 @@ Failures remain private and retry with a finite limit. Apply
 `20260926000000_automatic_post_moderation.sql` before running this code; this
 migration has not been deployed to the shared database.
 
+## Post reports and appeals — November 30, 2026 (FR-93, FR-96, FR-97, FR-98)
+
+Implemented on `feature/report` with migration
+`20261130000000_post_reports_and_appeals.sql`. The project creators chose to staff
+one human step: **appeals** of report outcomes, decided by site admins
+(`profiles.is_admin`). This supersedes the earlier "no appeal" rule below for
+report outcomes only. First-pass screening of new posts stays fully automatic,
+and blocked new posts still have no appeal.
+
+1. **Report.** `POST /posts/{id}/report` takes a reason and optional detail.
+   Only approved posts by someone else can be reported, once per student. The
+   report never changes the post.
+2. **Re-screen.** The first open report queues one `post_report_checks` row.
+   Later reports join the queued check. A new report within 10 minutes of a
+   completed check waits for that cooldown. After new-post screening, the
+   worker re-screens with the same rules and audit table
+   (`policy_version = report-recheck-v1`).
+   - A flag sets the post to `removed` and resolves its open reports.
+   - A clean result dismisses them with an explanation.
+   - Failures retry with the same `MODERATION_MAX_ATTEMPTS` and back-off.
+     Once exhausted, reports stay open with "Automated review could not be
+     completed." That is never treated as a violation.
+3. **Appeal.** `POST /posts/{id}/appeal`, once per person and decision:
+   - The author can appeal a removal.
+   - A reporter can appeal a dismissal or an exhausted check.
+   - `/reports` (`GET /reports/mine`) shows reports, notes, removed posts and
+     appeal results.
+4. **Decision.** Admins use `/admin/appeals` (`GET /admin/appeals`,
+   `POST /admin/appeals/{id}/decision`).
+   - Upholding keeps the outcome.
+   - Overturning restores a removed post, or removes a dismissed one with
+     `removed_by` set to the admin. It also answers every open appeal of the
+     same kind on that post.
+   - Admins cannot decide their own appeals.
+   - After an admin restores a post, new reports about it are dismissed
+     without a re-screen, so the classifier cannot undo the decision. Reporters
+     can still appeal.
+
+Grant admin with SQL on each database (local first; the shared database only
+after review): `update public.profiles set is_admin = true where username = '<name>';`.
+Non-admins get 404 from admin routes. `/auth/me` still omits `is_admin`; the
+`/reports` page shows the review link only when the admin queue loads.
+
+**Not included:** reports on comments or accounts (FR-99), per-space moderator
+queues (FR-98), appeals of blocked new posts, suspensions and notifications.
+Admins cannot open images on removed posts from the queue, because the post
+image routes still allow only the author to see non-approved posts.
+
 ## Automated workflow baseline — September 26, 2026
 
 Saved at the user's request for refining the pipeline (FR-90–92, FR-97–99).
@@ -83,7 +131,8 @@ for this automated scope.
   misleading "No violation found" result. New posts stay unpublished; a failed
   report check does not establish that a published post violated a rule.
 - Do not offer a human appeal or review option that nobody can staff. A later
-  automated recheck must be described as a recheck.
+  automated recheck must be described as a recheck. *(Updated November 30:
+  the creators now staff report appeals; see "Post reports and appeals" above.)*
 
 ### Processing order and retries
 

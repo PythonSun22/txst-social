@@ -107,8 +107,9 @@ for publication, and the first flag blocks the whole post. Individual checks
 are retained by attachment position in the existing JSON audit.
 Posts start private/pending, then approve or block automatically; failed screening
 retries with a persisted limit and an author-facing exhaustion notice. Threaded
-comments and comment likes work and publish unscreened; reports remain schema
-only. Basic post-title search (`GET /search/posts`, page `/search/posts`, FR-80) is on
+comments and comment likes work and publish unscreened. Post reports, automated
+re-screening and admin-decided appeals are on `feature/report` (FR-93/96–98);
+comment and account reports remain schema only. Basic post-title search (`GET /search/posts`, page `/search/posts`, FR-80) is on
 `feature/search`. Apply the new moderation migration and configure
 the backend Storage secret and explicitly enable the worker before use; no
 shared deployment has occurred. See
@@ -154,10 +155,12 @@ context for next time. No match → add a new subsection (name from
 
 ### Daniel Pelley — daniel.pelley@outlook.com
 
-- **Working on:** posting into colleges on `feature/post-to-college-backend` (FR-13):
-  `PostCreate.space`, `create_post`, `/submit?space=`, `space_name` on post cards,
-  and the moderation worker accepting college posts (Misan's file; let them know). PR
-  into `dev` next. Image posts were verified on local Supabase only.
+- **Working on:** college-scoped post search on `feature/college-search` (FR-80/13;
+  pushed, PR into `dev` pending) and post reports + appeals on `feature/report`
+  (FR-93/96–98). The reports feature extracts `screen()`/`attachment_status()`
+  in `moderation/worker.py`, so let Misan know. Its DB tests ran against a
+  throwaway Docker Postgres; there has been no browser run on local Supabase yet.
+  Final project report (PDF + presentation) is due next.
 - **Notes for Claude:** learning the stack (Java/C++ background). Wants concise
   numbered steps: name the file, one-line why, then the code. He writes the code;
   Claude reviews. Personal learning log is in `LEARNING.md` one level above the repo.
