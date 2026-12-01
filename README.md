@@ -424,6 +424,28 @@ maintained by database triggers, and browser writes to `follows` are disabled.
 General remains its own destination and is not followable. Community posts use
 the existing automatic screening rules; new posts remain private until approved.
 
+### Notifications (FR-40, FR-41, FR-50, FR-51, FR-70)
+
+The bell immediately left of the account button opens the private inbox.
+Students get alerts when another student follows them or likes or comments on
+their posts. The first three likes and first three comments per post appear
+individually. Later activity bundles by post, action and UTC hour, with distinct
+students counted in messages like “Maya and 8 others liked your post.” The
+unread count refreshes every 30 seconds while the tab is visible and immediately
+when the inbox opens. Opening an alert marks it read and opens the post,
+comments section, or follower profile. **Mark all as read** clears the badge.
+
+| Endpoint | Behavior |
+|---|---|
+| `GET /notifications` | Returns the latest 30 entries and total unread entry count for the signed-in student. |
+| `PATCH /notifications/{event_id}/read` | Marks the displayed entry read through the indicated event. |
+| `PATCH /notifications/read` | Marks the signed-in student's inbox as read. |
+
+Apply `20261130000000_notifications.sql` to the development database before
+testing. The database records activity from that point forward. Self-activity
+is skipped, and undone likes or follows and hidden or deleted content are
+excluded from the inbox.
+
 ### Search (FR-80, FR-66)
 
 `GET /search/posts?q=<text>&cursor=&limit=` matches partial text in post

@@ -81,6 +81,11 @@ karma and stored hot ranking change in one transaction under a post row lock
 (FR-50/51/52/54). The main feed still sorts chronologically. Browser INSERT/DELETE
 policies on `post_likes` are removed: all post like writes must use FastAPI.
 
+Likes and comments from other students on published posts also record private
+notifications in the same transaction (FR-40/41/50/51). The inbox excludes
+undone likes and hidden or deleted content. See the
+[notification endpoints](../README.md#notifications-fr-40-fr-41-fr-50-fr-51-fr-70).
+
 Private Storage retains owner access. A separate SELECT policy permits reading
 ready variants attached to approved, nondeleted posts in nondeleted spaces,
 and active approved profile variants. Original upload keys remain owner-only. Pending

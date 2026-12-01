@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import CommentThread from "@/components/comments/CommentThread";
@@ -16,6 +16,14 @@ export default function PostDetail() {
   const [profile, setProfile] = useState<CurrentProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const comments = useRef<HTMLDivElement>(null);
+  const loadedPostId = post?.id;
+
+  useEffect(() => {
+    if (loadedPostId === postId && window.location.hash === "#comments") {
+      comments.current?.scrollIntoView();
+    }
+  }, [loadedPostId, postId]);
 
   useEffect(() => {
     let active = true;
@@ -66,7 +74,7 @@ export default function PostDetail() {
           onDelete={() => router.push("/")}
           onLike={(id, value) => setPost((current) => current && current.id === id ? { ...current, ...value } : current)}
         />
-        <div className="mt-4 rounded-card border border-border bg-card p-4">
+        <div ref={comments} id="comments" className="mt-4 scroll-mt-40 rounded-card border border-border bg-card p-4">
           <h2 className="mb-3 text-sm font-semibold text-primary">Comments</h2>
           <CommentThread postId={post.id} profile={profile} />
         </div>

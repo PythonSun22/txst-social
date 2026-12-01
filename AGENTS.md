@@ -96,6 +96,7 @@ txst-social/
 │   ├── profiles/              # routes.py and schemas.py
 │   ├── posts/                 # routes.py and schemas.py
 │   ├── comments/              # routes.py and schemas.py
+│   ├── notifications/         # private inbox and read state
 │   ├── images/                # routes, schemas, processing, worker,
 │   │                          # caller Storage signing and worker byte transfers
 │   ├── search.py              # GET /search/posts — title search (FR-80)
@@ -198,6 +199,9 @@ Twenty tables of ours, plus Supabase's `auth.users` which we do not own.
 **Engagement**
 - `post_likes`, `comment_likes` — composite PK `(user_id, target_id)`. Unliking
   is a `DELETE`.
+- `notifications` — recipient-scoped follow, post like and post comment events
+  recorded transactionally by triggers. A group ID connects bundled events.
+  Read timestamps are persisted per event and FastAPI owns inbox access.
 
 **Safety**
 - `moderation_checks` — label, score, decision, model, latency, full category
@@ -295,7 +299,13 @@ Application queries still use the server's SQLAlchemy connection, not the
 browser's Supabase client. Auth does not automatically apply viewer RLS to SQL.
 General posts, ordered images, chronological feed reads and post likes now work
 through `/posts`. Threaded comments and comment likes work through
-`/posts/{id}/comments` and publish unscreened. `GET /search/posts` searches
+`/posts/{id}/comments` and publish unscreened. The notification bell sits
+immediately left of the account button (FR-40/41/50/51/70). A private inbox
+shows new followers and other students' likes and comments on a post. The first
+three of each post action show individually, and later activity bundles by post,
+action and UTC hour. Links open the relevant post or profile. Apply
+`20261130000000_notifications.sql` locally to enable event recording.
+`GET /search/posts` searches
 post titles with the feed's visibility rule and cursor (FR-80, FR-66); the
 box above the ForAll feed opens `/search/posts?q=…`. Post search still covers
 titles only; bodies and comments are not searched. `/search` is discovery search:
