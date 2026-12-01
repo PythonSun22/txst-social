@@ -21,6 +21,7 @@ from health_schemas import DatabaseHealthResponse, HealthResponse
 from auth import get_current_profile
 from worker_control import control
 from search import router as search_router
+from reports.routes import router as reports_router
 from spaces.routes import router as spaces_router
 
 
@@ -69,6 +70,7 @@ app.include_router(user_social_router)
 app.include_router(comments_router)
 app.include_router(search_router)
 app.include_router(spaces_router)
+app.include_router(reports_router)
 
 app.add_middleware(
     CORSMiddleware,

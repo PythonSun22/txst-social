@@ -440,6 +440,24 @@ pending posts. The response is the feed's `{ items, next_cursor }` shape.
 A search box above the ForAll feed opens `/search/posts?q=…` (`/search` searches students, colleges and spaces); an empty search clears results. Post bodies, space names, comments,
 typo tolerance and relevance ranking are not supported yet; see `docs/PLAN.md`.
 
+### Reports and appeals (FR-93, FR-96, FR-97, FR-98)
+
+- `POST /posts/{id}/report` with body `{reason, detail?}` reports an approved
+  post by someone else, once per student, and queues an automated re-screen.
+  The reason is one of spam, harassment, hate, violence, sexual_content,
+  misinformation or other.
+- `GET /reports/mine` lists your reports, their outcomes, your removed posts
+  and your appeals. `POST /posts/{id}/appeal` with body `{message}` appeals
+  once.
+- Site admins only (`profiles.is_admin`; 404 for everyone else):
+  `GET /admin/appeals?status=open|decided`, and
+  `POST /admin/appeals/{id}/decision` with body
+  `{decision: "uphold"|"overturn", note?}`.
+
+The pages are `/reports` and `/admin/appeals`. Apply
+`20261130000000_post_reports_and_appeals.sql` first. Re-screens run in the
+moderation worker (`MODERATION_ENABLED`). See `docs/moderation.md`.
+
 ### Health Check
 
 ```text
