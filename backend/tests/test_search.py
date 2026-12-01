@@ -37,6 +37,11 @@ class SearchTests(unittest.TestCase):
         # Search spans every space; it must not inherit the feed's General-only filter.
         self.assertNotIn("spaces.slug = 'general'",sql)
 
+    def test_space_slug_limits_results_to_that_space(self):
+        # A college page passes its slug so search stays on that page.
+        search_posts(Response(),q='calculus',cursor=None,limit=20,space='science_engineering',viewer=None,db=self.db)
+        self.assertIn("spaces.slug = 'science_engineering'",self.sql())
+
     def test_partial_words_match_by_prefix_and_substring(self):
         # "calc tut" must find "Calculus tutoring": every word as a prefix, any order.
         sql=str(title_matches('calc tut').compile(dialect=postgresql.dialect(),compile_kwargs={'literal_binds':True}))

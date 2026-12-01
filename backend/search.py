@@ -1,5 +1,6 @@
 """Basic post search over titles (FR-80), newest first with the feed's cursor (FR-66)."""
 import re
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import and_, func, literal_column, or_, select
@@ -38,9 +39,11 @@ def search_posts(
     response: Response, q: str = Query(min_length=1, max_length=100),
     cursor: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=20, ge=1, le=50),
+    # Annotated keeps the plain default None, so direct calls (tests) need not pass it.
+    space: Annotated[str | None, Query(max_length=100, description="Optional space slug, e.g. a college page.")] = None,
     viewer: Profile | None = Depends(get_optional_profile), db: Session = Depends(get_db),
 ) -> FeedResponse:
-    """Match partial words in post titles across every space, using the feed's visibility rule."""
+    """Match partial words in post titles across every space (or one, via `space`), using the feed's visibility rule."""
     terms = q.strip()
     if not terms:
         raise HTTPException(422, "Enter something to search for.")
@@ -51,6 +54,8 @@ def search_posts(
     if cursor:
         created, identity = decode_cursor(cursor)
         query = query.where(or_(Post.created_at < created, and_(Post.created_at == created, Post.id < identity)))
+    if space:
+        query = query.where(Space.slug == space)
     rows = list(db.scalars(query.order_by(Post.created_at.desc(), Post.id.desc()).limit(limit + 1)).all())
     response.headers["Cache-Control"] = "no-store"
     return FeedResponse(items=serialize_posts(db, rows[:limit], viewer),
