@@ -66,6 +66,32 @@ account suspension, and notifications.
 
 ---
 
+## In-app notifications (FR-40, FR-41, FR-50, FR-51, FR-70)
+
+Implemented. The migration and engagement paths pass in a disposable
+PostgreSQL test database. The shared deployment is pending.
+
+1. Record new student follows, post likes, and post comments in the same
+   database transaction as the action. Skip self-activity and prevent duplicate
+   follow or like notifications. Mirror the migration in `backend/models.py`.
+2. Keep the first three likes and first three comments on each post as individual
+   entries. Bundle subsequent activity separately by post, action, and hour.
+   Count distinct students in each bundle and retain read state across sessions.
+3. Expose a private inbox through FastAPI. Exclude activity on deleted or hidden
+   content and remove undone follows and likes from the visible inbox.
+4. Add the notification bell immediately left of the account button, with an
+   unread count, links to the relevant profiles and posts, and a mark-all action.
+5. Exercise the three action paths, grouping, duplicate likes, read state, and
+   account isolation in a disposable database. Run frontend checks.
+
+**Constraints.** Keep the current Supabase Auth and FastAPI boundaries. Show the
+30 most recent entries and refresh the badge while the tab is visible.
+
+**Non-goals.** Historical backfill, email and push delivery, comment-like alerts,
+and shared database deployment.
+
+---
+
 ## One-time signup username (FR-01, FR-02, FR-06)
 
 Implemented in the checkout, including the college/major step. Auth/profile tests,

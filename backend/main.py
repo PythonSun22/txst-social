@@ -12,6 +12,7 @@ from sqlalchemy import text
 from comments.routes import router as comments_router
 from database import engine
 from images.routes import router as images_router
+from notifications.routes import router as notifications_router
 from posts.routes import router as posts_router
 from profiles.routes import router as profile_router
 from user_social import router as user_social_router
@@ -71,6 +72,7 @@ app.include_router(comments_router)
 app.include_router(search_router)
 app.include_router(spaces_router)
 app.include_router(reports_router)
+app.include_router(notifications_router)
 
 app.add_middleware(
     CORSMiddleware,

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import NotificationBell from "@/components/layout/NotificationBell";
 import PawIcon from "@/components/ui/PawIcon";
 import { getSupabase } from "@/lib/supabase";
 import { getCurrentProfile, type CurrentProfile } from "@/lib/profiles";
@@ -22,11 +23,14 @@ const links = [
  */
 export default function Navbar() {
   const pathname = usePathname();
-  const isAccountPage = ["/login", "/choose-username", "/choose-college"].includes(pathname);
+  if (["/login", "/choose-username", "/choose-college"].includes(pathname)) return null;
+  return <NavigationRibbon pathname={pathname} />;
+}
+
+function NavigationRibbon({ pathname }: { pathname: string }) {
   const [profile, setProfile] = useState<CurrentProfile | null>(null);
 
   useEffect(() => {
-    if (isAccountPage) return;
     let active = true;
     let request: AbortController | undefined;
     async function refresh() {
@@ -40,15 +44,15 @@ export default function Navbar() {
         if (active && !controller.signal.aborted) setProfile(null);
       }
     }
-    const { data } = getSupabase().auth.onAuthStateChange(() => {
+    const { data } = getSupabase().auth.onAuthStateChange((_event, session) => {
+      request?.abort();
+      setProfile((current) => current?.id === session?.user.id ? current : null);
       // Leave the Auth callback before asking the SDK for the current session.
       queueMicrotask(() => { if (active) void refresh(); });
     });
     void refresh();
     return () => { active = false; request?.abort(); data.subscription.unsubscribe(); };
-  }, [isAccountPage]);
-
-  if (isAccountPage) return null;
+  }, []);
 
   return (
     <header className="sticky top-0 z-50">
@@ -86,12 +90,15 @@ export default function Navbar() {
           </svg>
         </Link>
 
-        <Link
-          href={profile ? "/profile" : "/login"}
-          className="ml-auto max-w-48 truncate rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary/90"
-        >
-          {profile ? profile.display_name || profile.username : "Log In"}
-        </Link>
+        <div className="relative ml-auto flex shrink-0 items-center gap-3">
+          <NotificationBell key={profile?.id ?? "signed-out"} signedIn={Boolean(profile)} />
+          <Link
+            href={profile ? "/profile" : "/login"}
+            className="max-w-32 truncate rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary/90 sm:max-w-48"
+          >
+            {profile ? profile.display_name || profile.username : "Log In"}
+          </Link>
+        </div>
       </nav>
 
     </header>

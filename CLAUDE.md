@@ -115,6 +115,11 @@ the backend Storage secret and explicitly enable the worker before use; no
 shared deployment has occurred. See
 `docs/moderation.md` and `docs/posts-and-media.md`.
 
+The navigation bell shows student follows, post likes and post comments
+(FR-40/41/50/51/70). The first three likes and comments appear individually
+per post, with later activity bundled by action and hour. The notification
+migration adds private event storage and read state.
+
 An experimental, disabled-by-default local text recheck can clear a lower-score
 `violence` flag alone, or a paired `violence`/`harassment` flag only when a
 second structured decision identifies a past incident or ordinary animal
@@ -169,6 +174,6 @@ context for next time. No match → add a new subsection (name from
 
 ### Misan Parajuli — bgg66@txstate.edu
 
-- **Current focus:** one-time private signup usernames (FR-06). The migration assigns unrelated provisional handles and preserves existing developer profiles; newly confirmed users choose a permanent handle on `/choose-username` before opening `/profile`. Apply and test the migration locally before review. Shared deployment is pending.
-- **Latest session:** replaced the earlier profile-editor/cooldown proposal with a dedicated page and one-time API action. Twenty-seven auth/profile backend tests, frontend lint, TypeScript, and 25 frontend tests passed. Docker was unavailable, so the new migration and live signup flow remain untested. Existing frontend package changes and generated `.next/` are unrelated and remain unstaged.
+- **Current focus:** in-app notifications for student follows, post likes and post comments (FR-40/41/50/51/70).
+- **Latest session:** added the navbar bell, private inbox and persisted read state. The migration and engagement paths passed in a disposable PostgreSQL database. Apply the notification migration locally to record new activity.
 - **Session context:** no staffed platform admin or human-review dependency. The worker screens text/images oldest first; default policy blocks any flag, while an experimental backend setting rechecks lone lower-score text `violence` or a low-score `violence`/`harassment` pair when context identifies a past incident or ordinary animal context. The current local violence ceiling is 0.7; the harassment ceiling is 0.65. Failures remain pending with 3 total attempts by default (30s/120s delays). State and audits persist; pending cards poll for results. The earlier lone-violence synthetic trial reduced false blocks from 6 to 0 across 20 harmless examples while both rules blocked 20 harmful examples; this does not evaluate the newer combined-flag or animal rule or establish production safety. The ignored local backend `.env` has the option enabled against loopback Supabase, and a fresh post is required because blocked posts are not reprocessed. Local signed image URLs caused OpenAI HTTP 400; a one-off Base64 data-URL test succeeded, but the temporary Python adapter was reverted at the user's request. The new migration is not applied to the shared database; pending images require a backend Storage secret. Setup and report safeguards are in `docs/moderation.md`.
