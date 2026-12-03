@@ -65,7 +65,10 @@ async function providerHarness(api) {
       effects.splice(0).forEach((effect) => effect());
       return tree.props.value;
     },
-    changeAccount(nextProfile) { profile = nextProfile; listeners.forEach((callback) => callback()); },
+    changeAccount(nextProfile) {
+      profile = nextProfile;
+      listeners.forEach((callback) => callback("SIGNED_IN", nextProfile ? { user: { id: nextProfile.id } } : null));
+    },
     unmount() { hooks.forEach((hook) => hook.cleanup?.()); },
   };
 }
@@ -127,6 +130,29 @@ test("a failed follow shows feedback and preserves the saved membership", async 
   assert.equal(harness.render().error, "Unable to save follow");
   assert.equal(harness.render().spaces[0].is_following, false);
   assert.equal(harness.render().busy, null);
+});
+
+test("account identity stays stable while a refreshed directory loads and clears on sign-out", async (t) => {
+  const pending = deferred();
+  let refreshing = false;
+  const harness = await providerHarness({
+    listSpaces: async () => refreshing ? pending.promise : [{ ...gaming }],
+    setSpaceFollow: async () => {},
+  });
+  t.after(() => harness.unmount());
+  harness.render();
+  harness.changeAccount({ id: "student-a", email_verified: true });
+  await settle();
+  assert.equal(harness.render().accountId, "student-a");
+  refreshing = true;
+  harness.changeAccount({ id: "student-a", email_verified: true });
+  await settle();
+  assert.equal(harness.render().profile, null);
+  assert.equal(harness.render().accountId, "student-a");
+  pending.resolve([{ ...gaming }]);
+  await settle();
+  harness.changeAccount(null);
+  assert.equal(harness.render().accountId, null);
 });
 
 test("the sidebar shows suggestions first, then puts joined spaces above them", async () => {

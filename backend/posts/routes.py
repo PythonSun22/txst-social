@@ -1,13 +1,14 @@
-"""General posts, chronological reads and transactional likes (FR-30/50/60/90)."""
+"""Space feeds, ordered reads and transactional likes (FR-30/50/60–66/90)."""
 import base64
 import binascii
 import math
 from datetime import datetime, timezone
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, or_, select, text, update
 from sqlalchemy.orm import Session
 from images.recovery import retry_image
 from images.lifecycle import can_retry_image, image_processing_state
@@ -22,7 +23,7 @@ from auth import (
 from database import get_db
 from images.schemas import ImagePreviewResponse
 from images import storage as image_storage
-from models import Ban, ImageUpload, ImageVariant, Post, PostLike, PostMedia, Profile, Space
+from models import Ban, Follow, ImageUpload, ImageVariant, Post, PostLike, PostMedia, Profile, Space
 from posts.schemas import FeedResponse, LikeResponse, PostCreate, PostMediaResponse, PostResponse
 
 router = APIRouter(prefix="/posts", tags=["posts"])
@@ -95,17 +96,31 @@ def serialize_posts(db: Session, posts: list[Post], viewer: Profile | None) -> l
     return result
 
 
-def encode_cursor(post: Post) -> str:
-    return base64.urlsafe_b64encode(f"{post.created_at.isoformat()}|{post.id}".encode()).decode()
+def encode_cursor(post: Post, sort: str = "new") -> str:
+    if sort == "new":
+        value = f"{post.created_at.isoformat()}|{post.id}"
+    else:
+        rank = post.hot_rank if sort == "hot" else post.like_count
+        value = f"{sort}|{rank}|{post.id}"
+    return base64.urlsafe_b64encode(value.encode()).decode()
 
 
-def decode_cursor(cursor: str):
+def decode_cursor(cursor: str, sort: str = "new"):
     try:
-        stamp, identity = base64.b64decode(cursor, altchars=b'-_', validate=True).decode().split('|')
-        created = datetime.fromisoformat(stamp)
-        if created.tzinfo is None:
-            raise ValueError()
-        return created, UUID(identity)
+        parts = base64.b64decode(cursor, altchars=b'-_', validate=True).decode().split('|')
+        if sort == "new":
+            stamp, identity = parts
+            rank = datetime.fromisoformat(stamp)
+            if rank.tzinfo is None:
+                raise ValueError()
+        else:
+            order, value, identity = parts
+            if order != sort:
+                raise ValueError()
+            rank = float(value) if sort == "hot" else int(value)
+            if not math.isfinite(rank) or (sort == "top" and not 0 <= rank <= 2147483647):
+                raise ValueError()
+        return rank, UUID(identity)
     except (ValueError, UnicodeError, binascii.Error):
         raise HTTPException(422, "Invalid feed cursor.") from None
 
@@ -116,18 +131,41 @@ def list_posts(
     space: str = Query(default="general", max_length=64),
     limit: int = Query(default=20, ge=1, le=50),
     viewer: Profile | None = Depends(get_optional_profile), db: Session = Depends(get_db),
+    sort: Literal["new", "hot", "top"] = "new",
+    spaces: Annotated[list[str] | None, Query(min_length=1)] = None,
 ) -> FeedResponse:
-    """Read one space's feed newest first; include pending content only for its author."""
+    """FR-60–66: sort one destination or a selection of General and followed spaces."""
+    if spaces is not None:
+        selected = set(spaces)
+        followed = selected - {"general"}
+        if followed:
+            if viewer is None:
+                raise HTTPException(401, "Sign in to customize your feed.")
+            allowed = set(db.scalars(select(Space.slug).where(
+                Space.slug.in_(followed), Space.deleted_at.is_(None),
+                Space.kind.in_(["college", "community"]),
+                or_(Space.id == viewer.home_college_id,
+                    Space.id.in_(select(Follow.space_id).where(Follow.user_id == viewer.id))),
+            )).all())
+            if allowed != followed:
+                raise HTTPException(403, "Choose General, your main college, or spaces and colleges you follow.")
+    else:
+        selected = {space}
+    column = {"new": Post.created_at, "hot": Post.hot_rank, "top": Post.like_count}[sort]
+    if sort == "hot":
+        # Some connections round float output; a cursor must retain the exact stored rank.
+        db.execute(text("SET LOCAL extra_float_digits = 3"))
     query = select(Post).join(Space, Post.space_id == Space.id).where(
-        Space.slug == space, Space.deleted_at.is_(None), visible_to(viewer),
+        Space.slug.in_(selected) if spaces is not None else Space.slug == space,
+        Space.deleted_at.is_(None), visible_to(viewer),
     )
     if cursor:
-        created, identity = decode_cursor(cursor)
-        query = query.where(or_(Post.created_at < created, and_(Post.created_at == created, Post.id < identity)))
-    rows = list(db.scalars(query.order_by(Post.created_at.desc(), Post.id.desc()).limit(limit + 1)).all())
+        rank, identity = decode_cursor(cursor, sort)
+        query = query.where(or_(column < rank, and_(column == rank, Post.id < identity)))
+    rows = list(db.scalars(query.order_by(column.desc(), Post.id.desc()).limit(limit + 1)).all())
     response.headers["Cache-Control"] = "no-store"
     return FeedResponse(items=serialize_posts(db, rows[:limit], viewer),
-                        next_cursor=encode_cursor(rows[limit - 1]) if len(rows) > limit else None)
+                        next_cursor=encode_cursor(rows[limit - 1], sort) if len(rows) > limit else None)
 
 
 @router.get("/me", response_model=list[PostResponse], summary="Get the current user's posts")

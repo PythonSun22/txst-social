@@ -6,6 +6,7 @@ import { listSpaces, setSpaceFollow, type Space } from "@/lib/spaces";
 import { getSupabase } from "@/lib/supabase";
 
 interface SpacesState {
+  accountId: string | null;
   spaces: Space[];
   profile: CurrentProfile | null;
   loading: boolean;
@@ -24,6 +25,7 @@ export function useSpaces() {
 }
 
 export default function SpacesProvider({ children }: { children: ReactNode }) {
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [profile, setProfile] = useState<CurrentProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,7 +53,9 @@ export default function SpacesProvider({ children }: { children: ReactNode }) {
     }
     let unsubscribe: (() => void) | undefined;
     try {
-      const { data } = getSupabase().auth.onAuthStateChange(() => {
+      const { data } = getSupabase().auth.onAuthStateChange((_event, session) => {
+        // Keep identity stable through token refreshes while clearing it on account changes.
+        setAccountId(session?.user.id ?? null);
         queueMicrotask(() => { if (active) void load(); });
       });
       unsubscribe = () => data.subscription.unsubscribe();
@@ -82,7 +86,7 @@ export default function SpacesProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  return <SpacesContext.Provider value={{ spaces, profile, loading, error, busy, follow, reload: () => setRevision((value) => value + 1) }}>
+  return <SpacesContext.Provider value={{ accountId, spaces, profile, loading, error, busy, follow, reload: () => setRevision((value) => value + 1) }}>
     {children}
   </SpacesContext.Provider>;
 }

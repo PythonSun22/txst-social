@@ -4,7 +4,15 @@
 
 # Persistent posts and reusable images
 
-The General/ForAll feed now reads database posts, newest first. `/submit` saves
+The ForAll feed initially reads General posts alone, newest first, with Hot and Top
+available from the sort dropdown. Customize your feed combines checkbox-selected
+sources: General and followed communities under Spaces, then the main college and followed Colleges.
+Only General is selected initially. The main college remains available as an unchecked option;
+neither requires a follow row. Apply commits the
+draft; Reset to General selects General alone. Empty drafts cannot be applied.
+Selections last until refresh/navigation away and reset on account changes.
+Unfollowed sources are removed; no remaining sources falls back to General.
+Individual space pages still display their own destinations. `/submit` saves
 a required title with text, images, or both (FR-30/31/32/60). New posts are
 `pending` and visible only to their author (FR-90). The background moderation
 worker screens General text and images, then approves or blocks; failures retry
@@ -23,7 +31,7 @@ in [moderation](moderation.md).
 | Post orchestration | `components/posts/PostComposer.tsx`, `lib/posts.ts` | Own title, body, attachment order and submission retry ID. Upload selected files, then send completed image IDs to `/posts`. |
 | Image API | `backend/images/routes.py`, `backend/images/storage.py`, `backend/images/schemas.py` | Own upload policy, authorization, reservations, completion and Storage signing. |
 | Post API | `backend/posts/routes.py`, `backend/posts/schemas.py` | Validate content, derive author from Auth, check bans and attachment ownership/completion, save post and ordered references atomically. |
-| Space feed | `components/posts/SpaceFeed.tsx` | Shared ForAll/college loading, empty/error states, reload, cursor pagination and Auth refresh. Accepts a space slug and optional empty message; pages own headings and navigation. Cancels stale requests when the space/viewer changes; pagination retries retain loaded posts. |
+| Space feed | `components/posts/SpaceFeed.tsx` | Shared loading, empty/error states, reload, server sorting, cursor pagination and Auth refresh. Accepts a space slug, optional selected slugs, sort and empty message; pages own headings and navigation. Cancels stale requests when the space, selection, sort or viewer changes. |
 | Post presentation | `components/posts/PostCard.tsx` | Authorized image previews, screening polling, persistent likes and deletion, with callbacks updating the shared feed. No mock post data. |
 
 For another image use case (for example a community cover), reuse the selector,
@@ -60,7 +68,8 @@ PostgreSQL. `backend/models.py` mirrors these migrations by hand.
 | Endpoint | Behavior |
 |---|---|
 | `POST /posts` | Verified active account required. Accepts `submission_id`, `title`, optional `body`, ordered `image_ids`. Saves to General as pending. |
-| `GET /posts?limit=20&cursor=...` | Approved posts plus the signed-in author's own posts, excluding soft-deleted posts/spaces. Returns `items` and `next_cursor`. |
+| `GET /posts?space=general&sort=new&limit=20&cursor=...` | Approved posts plus the signed-in author's own posts, excluding soft-deleted posts/spaces. Supports `new`, `hot`, `top`; returns `items` and `next_cursor`. |
+| `GET /posts?spaces=general&spaces=gaming&sort=hot` | Combines selected slugs. General and the caller's main college need no follow; other selections must be active colleges/communities followed by the authenticated caller. `spaces` overrides the single `space` filter. |
 | `GET /posts/{id}` | Same visibility rules; pending cards poll this to show screening results or exhaustion. |
 | `DELETE /posts/{id}` | Verified active author only (FR-34). Soft-deletes the post and decrements the space count atomically. Returns 204; missing, other authors' and already-deleted posts return 404. |
 | `GET /posts/{id}/media/{position}/preview` | Checks post visibility before returning an expiring Storage URL. |
@@ -75,10 +84,16 @@ optional; feed images use their natural ratio with `object-contain`. No permanen
 crop is imposed by rendering. See [image details](image-uploads.md) for editing,
 format and trusted-validation limitations.
 
-Feed ordering is `(created_at DESC, id DESC)` with an opaque cursor, avoiding
-offset shifts when new posts arrive (FR-66). Like rows, cached counts, author
+Feed ordering is descending creation time (New), stored `hot_rank` (Hot), or
+`like_count` (Top), with descending ID ties and an opaque cursor for that order
+(FR-61–63/66). Filtering and ordering happen in SQL before pagination across all
+selected sources. Hot reads use transaction-local full float output precision so
+cursor boundaries preserve the exact stored rank even on connections that normally
+round floats. Hot/Top ranks can change when likes change between requests;
+the frontend deduplicates appended posts, but pagination is not a frozen snapshot.
+Like rows, cached counts, author
 karma and stored hot ranking change in one transaction under a post row lock
-(FR-50/51/52/54). The main feed still sorts chronologically. Browser INSERT/DELETE
+(FR-50/51/52/54). Browser INSERT/DELETE
 policies on `post_likes` are removed: all post like writes must use FastAPI.
 
 Private Storage retains owner access. A separate SELECT policy permits reading
