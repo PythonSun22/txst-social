@@ -97,25 +97,14 @@ body {
   .site-nav-link[aria-current="page"] { background: #632b39; color: white; box-shadow: 0 3px 0 #401824; }
   .feed-intro {
     position: relative;
-    overflow: hidden;
+    overflow: visible;
     margin-bottom: 24px;
     border: 1px solid #632b39;
     border-radius: 20px;
     padding: 28px;
-    background: #632b39;
+    background: radial-gradient(circle at calc(100% - 35px) 25px, transparent 58px, #ffffff0a 58px, #ffffff0a 90px, transparent 90px), #632b39;
     color: #fffaf1;
     box-shadow: 0 6px 0 #e4bd68, 0 20px 32px -24px #632b3980;
-  }
-  .feed-intro::after {
-    content: "";
-    position: absolute;
-    width: 180px;
-    height: 180px;
-    border: 32px solid #ffffff0a;
-    border-radius: 50%;
-    top: -65px;
-    right: -55px;
-    pointer-events: none;
   }
   .post-card { padding: 22px; }
   .post-card h2 { font-size: 1.2rem; line-height: 1.4; }

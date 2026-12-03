@@ -4,23 +4,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import PostCard from "@/components/posts/PostCard";
 import { getCurrentProfile, type CurrentProfile } from "@/lib/profiles";
 import { getSupabase } from "@/lib/supabase";
-import { fetchPosts, type FeedPost } from "@/lib/posts";
+import { fetchPosts, type FeedPost, type SortOrder } from "@/lib/posts";
 
 interface SpaceFeedProps {
   space: string;
+  sort?: SortOrder;
+  spaces?: string[];
   emptyMessage?: string;
 }
 
-/** FR-13/60/66: one space's feed; the page owns its heading and navigation. */
+/** FR-13/60–66: shared single-space and customized feeds with server pagination. */
 export default function SpaceFeed(props: SpaceFeedProps) {
-  // A different space starts with fresh posts, pagination and viewer state.
-  return <SpaceFeedContent key={props.space} {...props} />;
+  const selection = props.spaces ? [...new Set(props.spaces)].sort().join(",") : "";
+  // Remounting cancels old requests and clears their posts and cursor.
+  return <SpaceFeedContent key={`${props.space}:${props.sort ?? "new"}:${selection}`} {...props} selection={selection} />;
 }
 
 function SpaceFeedContent({
   space,
+  sort = "new",
+  selection,
   emptyMessage = "No posts to show yet. New posts appear here for their author while awaiting automatic screening.",
-}: SpaceFeedProps) {
+}: SpaceFeedProps & { selection: string }) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [profile, setProfile] = useState<CurrentProfile | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -58,7 +63,7 @@ function SpaceFeedContent({
       try {
         const [account, page] = await Promise.all([
           getCurrentProfile(request.signal),
-          fetchPosts(undefined, request.signal, space),
+          fetchPosts(undefined, request.signal, space, sort, selection ? selection.split(",") : undefined),
         ]);
         if (active && !request.signal.aborted) {
           setProfile(account);
@@ -98,7 +103,7 @@ function SpaceFeedContent({
       lifecycle.generation++;
       unsubscribe?.();
     };
-  }, [space, reload]);
+  }, [space, sort, selection, reload]);
 
   async function loadMore() {
     const lifecycle = requests.current;
@@ -109,7 +114,7 @@ function SpaceFeedContent({
     setMore(true);
     setMoreError("");
     try {
-      const page = await fetchPosts(cursor, request.signal, space);
+      const page = await fetchPosts(cursor, request.signal, space, sort, selection ? selection.split(",") : undefined);
       if (!request.signal.aborted && generation === lifecycle.generation) {
         setPosts((current) => [...current, ...page.items.filter((item) => !current.some((post) => post.id === item.id))]);
         setCursor(page.next_cursor);

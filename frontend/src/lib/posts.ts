@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+export type SortOrder = "hot" | "new" | "top";
 export interface FeedPost {
   id: string; author: string; author_id: string | null; title: string; body: string | null; url: string | null;
   can_delete: boolean;
@@ -13,8 +14,9 @@ export interface FeedPost {
   space_name: string;
 }
 export interface FeedPage { items: FeedPost[]; next_cursor: string | null }
-export const fetchPosts = (cursor?: string, signal?: AbortSignal, space = "general") => {
-  const params = new URLSearchParams({ space });
+export const fetchPosts = (cursor?: string, signal?: AbortSignal, space = "general", sort: SortOrder = "new", spaces?: string[]) => {
+  const params = new URLSearchParams({ space, sort });
+  spaces?.forEach((slug) => params.append("spaces", slug));
   if(cursor) params.set("cursor", cursor);
   return apiRequest<FeedPage>(`/posts?${params}`, { signal}, true);
 };

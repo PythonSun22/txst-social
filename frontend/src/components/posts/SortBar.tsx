@@ -1,7 +1,8 @@
 "use client";
 
 /** The three feed orderings each space offers (feeds: FR-61 through FR-65). There is no "Rising". */
-export type SortOrder = "hot" | "new" | "top";
+import type { SortOrder } from "@/lib/posts";
+export type { SortOrder } from "@/lib/posts";
 
 const orders: { value: SortOrder; label: string; icon: React.ReactNode }[] = [
   {

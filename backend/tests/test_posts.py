@@ -1,5 +1,6 @@
 """FR-30/32/50/60/90/95: post validation, visibility and transactional writes."""
 import os
+import base64
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import Mock, patch
@@ -67,6 +68,90 @@ class PostTests(unittest.TestCase):
         self.assertEqual(decode_cursor(encode_cursor(self.post)),(self.post.created_at,self.post.id))
         for value in ('bad','%%%%',''):
             with self.assertRaises(HTTPException): decode_cursor(value)
+
+    def test_hot_and_top_cursors_and_sort_validation(self):
+        self.post.hot_rank = 123.456
+        self.post.like_count = 25
+        for sort, expected in (("hot", 123.456), ("top", 25)):
+            with self.subTest(sort=sort):
+                cursor = encode_cursor(self.post, sort)
+                self.assertEqual(decode_cursor(cursor, sort), (expected, self.post.id))
+                for other in {"new", "hot", "top"} - {sort}:
+                    with self.assertRaises(HTTPException):
+                        decode_cursor(cursor, other)
+        for sort, value in (("hot", "nan"), ("hot", "inf"), ("top", "-1"), ("top", "99999999999999999999")):
+            cursor = base64.urlsafe_b64encode(f"{sort}|{value}|{self.post.id}".encode()).decode()
+            with self.assertRaises(HTTPException):
+                decode_cursor(cursor, sort)
+        app.dependency_overrides[get_db] = lambda: self.db
+        with TestClient(app) as client:
+            self.assertEqual(client.get('/posts', params={'sort': 'invalid'}).status_code, 422)
+
+    def test_each_sort_uses_its_rank_and_id_for_pagination(self):
+        self.post.hot_rank = 123.456
+        self.post.like_count = 25
+        for sort, column in (("new", "created_at"), ("hot", "hot_rank"), ("top", "like_count")):
+            with self.subTest(sort=sort):
+                list_posts(Response(), cursor=encode_cursor(self.post, sort), space="general", limit=20,
+                           viewer=None, db=self.db, sort=sort)
+                sql = str(self.db.scalars.call_args.args[0].compile(dialect=postgresql.dialect(),
+                    compile_kwargs={'literal_binds': True})).replace('public.', '')
+                for clause in (f"posts.{column} DESC, posts.id DESC", f"posts.{column} <",
+                               f"posts.{column} =", "posts.id <", "LIMIT 21", "posts.status = 'approved'"):
+                    self.assertIn(clause, sql)
+
+    def test_hot_feed_preserves_database_float_precision_for_cursor_boundaries(self):
+        # This rank repeats on the next page if Postgres rounds it to 39847.5764864869.
+        self.post.hot_rank = 39847.57648648689
+        list_posts(Response(), cursor=None, space="general", limit=20, viewer=None, db=self.db, sort="hot")
+        self.assertEqual(str(self.db.execute.call_args.args[0]), "SET LOCAL extra_float_digits = 3")
+        self.assertEqual(self.db.method_calls[0][0], "execute")
+        self.assertEqual(decode_cursor(encode_cursor(self.post, "hot"), "hot")[0], self.post.hot_rank)
+
+    def test_combined_feed_requires_followed_spaces_and_can_include_general(self):
+        self.db.scalars.side_effect = [Mock(all=Mock(return_value=["gaming", "business"])), Mock(all=Mock(return_value=[]))]
+        response = Response()
+        result = list_posts(response, cursor=None, limit=20, viewer=self.user, db=self.db,
+                            spaces=["general", "gaming", "business", "gaming"], sort="top")
+        self.assertEqual(result.items, [])
+        permission = str(self.db.scalars.call_args_list[0].args[0].compile(dialect=postgresql.dialect(),
+            compile_kwargs={'literal_binds': True}))
+        self.assertIn(str(self.user.id), permission)
+        self.assertIn("spaces.deleted_at IS NULL", permission)
+        self.assertIn("'college', 'community'", permission)
+        query = self.db.scalars.call_args_list[1].args[0]
+        slugs = next(value for value in query.compile().params.values() if isinstance(value, list))
+        self.assertEqual(set(slugs), {"general", "gaming", "business"})
+        sql = str(query.compile(dialect=postgresql.dialect(), compile_kwargs={'literal_binds': True}))
+        self.assertIn("posts.like_count DESC, public.posts.id DESC", sql)
+        self.assertIn("posts.deleted_at IS NULL", sql)
+        self.assertIn(f"OR public.posts.author_id = '{self.user.id}'", sql)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+
+    def test_combined_feed_rejects_unfollowed_spaces_and_allows_general_for_guests(self):
+        with self.assertRaises(HTTPException) as error:
+            list_posts(Response(), cursor=None, limit=20, viewer=self.user, db=self.db, spaces=["gaming"])
+        self.assertEqual(error.exception.status_code, 403)
+        with self.assertRaises(HTTPException) as error:
+            list_posts(Response(), cursor=None, limit=20, viewer=None, db=self.db, spaces=["general", "gaming"])
+        self.assertEqual(error.exception.status_code, 401)
+        self.db.scalars.reset_mock()
+        self.assertEqual(list_posts(Response(), cursor=None, limit=20, viewer=None, db=self.db, spaces=["general"]).items, [])
+        self.db.scalars.assert_called_once()
+        sql = str(self.db.scalars.call_args.args[0].compile(dialect=postgresql.dialect(), compile_kwargs={'literal_binds': True}))
+        self.assertIn("spaces.slug IN ('general')", sql)
+
+    def test_combined_feed_permits_main_college_without_changing_follows(self):
+        self.user.home_college_id = uuid4()
+        self.db.scalars.side_effect = [Mock(all=Mock(return_value=["business"])), Mock(all=Mock(return_value=[]))]
+        self.assertEqual(list_posts(Response(), cursor=None, limit=20, viewer=self.user, db=self.db,
+                                    spaces=["general", "business"]).items, [])
+        permission = str(self.db.scalars.call_args_list[0].args[0].compile(dialect=postgresql.dialect(),
+            compile_kwargs={'literal_binds': True}))
+        self.assertIn(f"spaces.id = '{self.user.home_college_id}'", permission)
+        self.assertIn(str(self.user.id), permission)
+        self.db.add.assert_not_called()
+        self.db.commit.assert_not_called()
 
     def test_delete_permission_in_response(self):
         # FR-34: display names are not identities; only verified authors get the control.

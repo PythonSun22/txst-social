@@ -53,7 +53,7 @@ revisit one — several were argued through and closed deliberately.
 | Rule | Detail |
 |---|---|
 | **Upvotes only** | There is no downvote anywhere in this product. A like is the existence of a row. There is no `value` column holding `+1/-1`, and no score arithmetic. |
-| **General is a place** | It is a destination you post *to*, not an aggregate view of the other spaces. A post appears in exactly one feed. |
+| **General is a place** | It is a destination you post *to*. Each post belongs to exactly one space. ForAll initially shows General; its customized view combines selected destinations without changing where posts are stored. |
 | **People and spaces can be followed** | A student can follow spaces and other active students. Student follows are one-way, with no friend requests. Migration `20261026000000_user_follows.sql` supersedes the original space-only FR-70 statement in the core migration. |
 | **One `spaces` table** | Campus, colleges and communities are one table with a `kind` enum, not three parallel tables. This is decision `[D-2]` and reversing it costs six tables and every feed query. |
 | **Supabase Auth owns identity** | We store no passwords. `public.profiles.id` **is** `auth.users.id`. |
@@ -337,10 +337,28 @@ It supports keyboard navigation, reduced motion and an explicit feed action. `PO
 `/submit?space=<slug>`. Post responses include `space_name`. The moderation worker
 screens General, college and community posts with the same publication rules.
 ForAll and college pages share `frontend/src/components/posts/SpaceFeed.tsx`.
-Pass a space slug to reuse its chronological loading, cursor pagination, error
+Pass a space slug to reuse its loading, cursor pagination, error
 retries, Auth refresh and post-card actions (FR-13/60/66). Pages own headings,
 banners and Create post links; changing spaces resets the feed and cancels stale
 requests. This frontend refactor does not change stored post destinations.
+ForAll now offers a visible Newest first/Hot/Top dropdown (FR-61–63). FastAPI
+sorts by creation time, stored `hot_rank`, or likes, with descending ID ties and
+a cursor for that ordering (FR-66). `FeedCustomizer.tsx` replaces the banner
+tagline with a checkbox dropdown: General first under Spaces, followed communities,
+then Colleges, including the profile's main college and other followed colleges.
+General and the active main college are always selectable without follow rows;
+only General is checked by default; the main college is optional. Customization never inserts follows.
+Checking boxes edits a draft; Apply combines the selected feeds, and Reset to
+General restores General alone. Selections are page-local; refresh restores
+General alone. Account changes reset selections and sorting; token refreshes preserve
+them. Unfollowed spaces are removed, falling back to General if none remain.
+`GET /posts?spaces=general&spaces=gaming&sort=hot` accepts repeated
+space slugs; selections other than General and the main college must be active
+followed colleges/communities of the authenticated caller. Omitting `spaces` keeps the existing single `space`
+filter and General default. Sorting and visibility checks apply before pagination;
+changes cancel old requests and reset the cursor. No new membership table or
+schema migration is introduced. Customization does not change post destinations,
+follow membership or the scope of post-title search (FR-60/64/66/70).
 `/spaces` shows General spaces ordered by follower count (highest first, name breaks ties)
 in two horizontally scrolling rows of compact cards, with icons, names,
 descriptions and the shared follow controls. Left/right arrows scroll both rows,
@@ -606,8 +624,9 @@ correct answer.
    a `users` table is wrong.
 2. **There are no downvotes.** Suggesting a `value` column, a `votes` table, or
    score arithmetic contradicts a settled decision. A like is a row.
-3. **General is not an aggregate feed.** It does not blend the other spaces. It
-   is one row in `spaces` with `kind = 'campus'`.
+3. **General is a posting destination.** It is one row in `spaces` with
+   `kind = 'campus'`. ForAll initially shows General, with a customized
+   view combining General and selected followed spaces/colleges.
 4. **Colleges, communities and General are one table.** Do not propose a
    `communities` table; `[D-2]` closed this.
 5. **Student follows and space follows are separate.** `follows` points at
