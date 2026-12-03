@@ -441,7 +441,7 @@ comments section, or follower profile. **Mark all as read** clears the badge.
 | `PATCH /notifications/{event_id}/read` | Marks the displayed entry read through the indicated event. |
 | `PATCH /notifications/read` | Marks the signed-in student's inbox as read. |
 
-Apply `20261130000000_notifications.sql` to the development database before
+Apply `20261203000000_notifications.sql` to the development database before
 testing. The database records activity from that point forward. Self-activity
 is skipped, and undone likes or follows and hidden or deleted content are
 excluded from the inbox.
