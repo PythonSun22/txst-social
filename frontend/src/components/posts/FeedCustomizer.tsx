@@ -15,7 +15,7 @@ export default function FeedCustomizer({ spaces, homeCollegeId, selected, onAppl
 }) {
   const dropdown = useRef<HTMLDetailsElement>(null);
   const [draft, setDraft] = useState(selected);
-  const followed = spaces.filter((space) => space.is_following || space.id === homeCollegeId);
+  const followed = spaces.filter((space) => space.is_following || (!!homeCollegeId && space.id === homeCollegeId));
   const available = new Set(["general", ...followed.map((space) => space.slug)]);
   const currentDraft = draft.filter((slug) => available.has(slug));
   const groups = [
@@ -28,18 +28,17 @@ export default function FeedCustomizer({ spaces, homeCollegeId, selected, onAppl
     if (dropdown.current) dropdown.current.open = false;
   }
 
-  return <details ref={dropdown} className="relative mt-4 text-sm" onKeyDown={(event) => {
+  return <details ref={dropdown} className="relative text-sm" onKeyDown={(event) => {
     if (event.key === "Escape" && dropdown.current) {
       dropdown.current.open = false;
       dropdown.current.querySelector("summary")?.focus();
     }
   }}>
-    <summary onClick={() => setDraft(selected)} className="inline-flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-full border border-white/50 bg-white/10 px-4 py-2 font-bold text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
+    <summary onClick={() => setDraft(selected)} className="inline-flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-full border border-white/50 bg-white/10 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
       Customize your feed
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
     </summary>
     <div className="absolute left-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-4rem)] rounded-2xl border border-border bg-card p-4 text-foreground shadow-xl">
-      <p className="mb-3 text-sm text-muted-foreground">Combine General, your main college, and spaces you follow.</p>
       {loading && <p role="status" className="mb-3">Loading followed spaces…</p>}
       {error && <p role="alert" className="mb-3 text-red-700">{error} <button type="button" onClick={onRetry} className="underline">Retry</button></p>}
       <div className="max-h-64 space-y-4 overflow-y-auto">
