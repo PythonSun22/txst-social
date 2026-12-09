@@ -71,6 +71,11 @@ account suspension, and notifications.
 Implemented. The migration and engagement paths pass in a disposable
 PostgreSQL test database. The shared deployment is pending.
 
+The migration version is `20261203000000_notifications.sql` to resolve the
+duplicate `20261130000000` version introduced when the two feature branches
+merged (FR-40/41/50/51/70). Update filename references and verify unique versions
+and identical SQL contents before deployment.
+
 1. Record new student follows, post likes, and post comments in the same
    database transaction as the action. Skip self-activity and prevent duplicate
    follow or like notifications. Mirror the migration in `backend/models.py`.

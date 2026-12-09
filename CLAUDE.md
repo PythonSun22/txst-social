@@ -118,7 +118,8 @@ shared deployment has occurred. See
 The navigation bell shows student follows, post likes and post comments
 (FR-40/41/50/51/70). The first three likes and comments appear individually
 per post, with later activity bundled by action and hour. The notification
-migration adds private event storage and read state.
+migration adds private event storage and read state. Its version is
+`20261203000000_notifications.sql`, resolving the collision with post reports.
 
 An experimental, disabled-by-default local text recheck can clear a lower-score
 `violence` flag alone, or a paired `violence`/`harassment` flag only when a
@@ -175,5 +176,5 @@ context for next time. No match → add a new subsection (name from
 ### Misan Parajuli — bgg66@txstate.edu
 
 - **Current focus:** in-app notifications for student follows, post likes and post comments (FR-40/41/50/51/70).
-- **Latest session:** added the navbar bell, private inbox and persisted read state. The migration and engagement paths passed in a disposable PostgreSQL database. Apply the notification migration locally to record new activity.
+- **Latest session:** renamed the notification migration to `20261203000000_notifications.sql` to resolve the version collision after merging with post reports. Updated references and verified unique migration versions and identical SQL contents. Shared deployment is pending.
 - **Session context:** no staffed platform admin or human-review dependency. The worker screens text/images oldest first; default policy blocks any flag, while an experimental backend setting rechecks lone lower-score text `violence` or a low-score `violence`/`harassment` pair when context identifies a past incident or ordinary animal context. The current local violence ceiling is 0.7; the harassment ceiling is 0.65. Failures remain pending with 3 total attempts by default (30s/120s delays). State and audits persist; pending cards poll for results. The earlier lone-violence synthetic trial reduced false blocks from 6 to 0 across 20 harmless examples while both rules blocked 20 harmful examples; this does not evaluate the newer combined-flag or animal rule or establish production safety. The ignored local backend `.env` has the option enabled against loopback Supabase, and a fresh post is required because blocked posts are not reprocessed. Local signed image URLs caused OpenAI HTTP 400; a one-off Base64 data-URL test succeeded, but the temporary Python adapter was reverted at the user's request. The new migration is not applied to the shared database; pending images require a backend Storage secret. Setup and report safeguards are in `docs/moderation.md`.

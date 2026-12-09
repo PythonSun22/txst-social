@@ -304,7 +304,8 @@ immediately left of the account button (FR-40/41/50/51/70). A private inbox
 shows new followers and other students' likes and comments on a post. The first
 three of each post action show individually, and later activity bundles by post,
 action and UTC hour. Links open the relevant post or profile. Apply
-`20261130000000_notifications.sql` locally to enable event recording.
+`20261203000000_notifications.sql` locally to enable event recording. Its unique
+version resolves the collision with the post reports migration.
 `GET /search/posts` searches
 post titles with the feed's visibility rule and cursor (FR-80, FR-66); the
 box above the ForAll feed opens `/search/posts?q=…`. Post search still covers
