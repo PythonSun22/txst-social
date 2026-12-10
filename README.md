@@ -352,7 +352,14 @@ posts, profile photos and banners, with a shared 50 MB storage budget and at mos
 10 unfinished uploads/jobs. Unused images are permanently removed after reference
 checks and retention periods; see [upload limits](docs/image-uploads.md#shared-account-upload-limits-fr-32). The same
 browser image editor used by `/upload-test` is embedded in the form. The ForAll
-feed reads saved posts newest first with cursor pagination; mock posts are removed.
+feed defaults to General alone, newest first, with Hot and Top sorting and cursor
+pagination. Customize your feed offers checkboxes grouped as Spaces (General
+plus followed communities) and Colleges (the main college and followed colleges). Apply combines the
+selected sources; Reset to General restores General alone. Selections are
+page-local and reset on refresh or account change. General is always selectable
+without a follow row. `GET /posts?spaces=general&spaces=gaming&sort=hot` reads a
+combined feed; selections other than General and the main college must be followed by the caller. No new
+migration is required. Mock posts are removed.
 Signed-in verified students can like a post and click again to remove the like.
 Both post and like state survive refresh.
 

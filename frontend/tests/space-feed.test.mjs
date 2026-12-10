@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const source = await readFile(new URL("../src/components/posts/SpaceFeed.tsx", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
 });
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const page = (ids, next_cursor = null) => ({ items: ids.map((id) => ({ id, status: "approved" })), next_cursor });
@@ -24,6 +24,8 @@ function feedHarness(fetchPosts, initialSpace = "general") {
   let cursor = 0;
   let key;
   let currentSpace = initialSpace;
+  let currentSort = "new";
+  let currentSelection;
   let profile = { id: "student", email_verified: true };
   const unchanged = (before, after) => before && after.every((value, index) => Object.is(value, before[index]));
   const runtime = {
@@ -69,9 +71,11 @@ function feedHarness(fetchPosts, initialSpace = "general") {
 
   function unmount() { hooks.forEach((hook) => hook.cleanup?.()); }
   return {
-    render(space = currentSpace) {
+    render(space = currentSpace, sort = currentSort, spaces = currentSelection) {
       currentSpace = space;
-      const shell = exports.default({ space, emptyMessage: "This space has no posts." });
+      currentSort = sort;
+      currentSelection = spaces;
+      const shell = exports.default({ space, sort, spaces, emptyMessage: "This space has no posts." });
       if (shell.key !== key) {
         unmount();
         hooks = [];
@@ -214,4 +218,54 @@ test("likes, screening updates and deletion update the shared feed", async (t) =
   assert.equal(cards(harness.render())[0].post.status, "blocked");
   cards(harness.render())[0].onDelete("first");
   assert.equal(cards(harness.render()).length, 0);
+});
+
+test("changing sort cancels old pagination and loads the selected order from page one", async (t) => {
+  const pending = deferred();
+  const calls = [];
+  let oldSignal;
+  const harness = feedHarness(async (cursor, signal, space, sort) => {
+    calls.push({ cursor, space, sort });
+    if (cursor) { oldSignal = signal; return pending.promise; }
+    return page([sort], sort === "new" ? "old-page" : null);
+  });
+  t.after(() => harness.unmount());
+  harness.render();
+  await settle();
+  button(harness.render(), "Load more").props.onClick();
+  harness.render("general", "hot");
+  assert.equal(oldSignal.aborted, true);
+  await settle();
+  pending.resolve(page(["stale-post"]));
+  await settle();
+  assert.deepEqual(cards(harness.render()).map(({ post }) => post.id), ["hot"]);
+  assert.deepEqual(calls.at(-1), { cursor: undefined, space: "general", sort: "hot" });
+});
+
+test("combined feeds keep their selection and order on every page; changed selections cancel old pages", async (t) => {
+  const pending = deferred();
+  const calls = [];
+  let oldSignal;
+  const harness = feedHarness(async (cursor, signal, space, sort, spaces) => {
+    calls.push({ cursor, sort, spaces });
+    if (cursor) { oldSignal = signal; return pending.promise; }
+    return page([spaces.join("+")], spaces.includes("gaming") ? "next-page" : null);
+  });
+  t.after(() => harness.unmount());
+  harness.render("general", "top", ["gaming", "general"]);
+  await settle();
+  button(harness.render(), "Load more").props.onClick();
+  harness.render("general", "top", ["general", "gaming", "gaming"]);
+  assert.equal(oldSignal.aborted, false, "equivalent selections must not reload the feed");
+  harness.render("general", "top", ["business"]);
+  assert.equal(oldSignal.aborted, true);
+  await settle();
+  pending.resolve(page(["old-gaming-post"]));
+  await settle();
+  assert.deepEqual(cards(harness.render()).map(({ post }) => post.id), ["business"]);
+  assert.deepEqual(calls, [
+    { cursor: undefined, sort: "top", spaces: ["gaming", "general"] },
+    { cursor: "next-page", sort: "top", spaces: ["gaming", "general"] },
+    { cursor: undefined, sort: "top", spaces: ["business"] },
+  ]);
 });
