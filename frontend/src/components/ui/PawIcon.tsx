@@ -15,7 +15,7 @@ export default function PawIcon({
   variant?: "default" | "background";
 }) {
   return (
-    <svg width={size} height={size} className={className} viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+    <svg width={size} height={size} className={className} viewBox="0 0 64 64" fill="currentColor" aria-hidden="true" data-background-art={variant === "background" ? "" : undefined}>
       {variant === "background" ? (
         <>
           <ellipse cx="32" cy="45" rx="17" ry="18" />

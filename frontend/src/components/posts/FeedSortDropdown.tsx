@@ -8,7 +8,7 @@ export default function FeedSortDropdown({ value, onChange }: {
   onChange: (order: SortOrder) => void;
 }) {
   return <div className="relative after:pointer-events-none after:absolute after:inset-x-0 after:bottom-1 after:border-b after:border-white/70 after:content-['']">
-    <select aria-label="Sort ForAll posts" value={value}
+    <select aria-label="Sort University posts" value={value}
       onChange={(event) => onChange(event.target.value as SortOrder)}
       className="min-h-9 appearance-none border-0 bg-transparent py-1.5 pl-1 pr-7 text-sm font-bold text-white hover:text-white/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
       <option value="new" className="bg-card text-foreground">New</option>

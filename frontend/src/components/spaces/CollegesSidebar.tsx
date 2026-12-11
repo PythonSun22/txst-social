@@ -33,9 +33,9 @@ function CollegeSections() {
 }
 
 export default function CollegesSidebar() {
-  return <aside aria-label="Colleges" className="min-w-0 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto">
-    <div className="hidden xl:block"><CollegeSections /></div>
-    <details className="xl:hidden">
+  return <aside aria-label="Colleges" className="min-w-0 feed-wide:max-h-[calc(100dvh-8rem)] feed-wide:overflow-y-auto">
+    <div className="hidden feed-wide:block"><CollegeSections /></div>
+    <details className="feed-wide:hidden">
       <summary className="cursor-pointer rounded-card border border-border bg-card px-4 py-3 font-serif font-bold text-primary">Your Colleges</summary>
       <div className="mt-3"><CollegeSections /></div>
     </details>

@@ -28,7 +28,7 @@ from spaces.routes import router as spaces_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Screen committed ForAll posts while the API runs (FR-90–92)."""
+    """Screen committed University posts while the API runs (FR-90–92)."""
     stop = Event()
     worker = None
     image_worker = None

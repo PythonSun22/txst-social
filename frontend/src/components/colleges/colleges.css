@@ -6,10 +6,8 @@
   margin: 0;
   padding: 0 6% 30px;
   overflow: hidden;
-  background: #f4f2ed;
   color: #292624;
   font-family: var(--font-sans);
-  --lynx-maroon: #632b39;
 }
 
 .lynx-page .lynx-header {
@@ -24,7 +22,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #632b39;
+  color: var(--primary);
   font-family: var(--font-serif);
   font-size: 25px;
   font-weight: 700;
@@ -73,7 +71,7 @@
 
 .lynx-page .lynx-back span {
   margin-left: 14px;
-  color: #632b39;
+  color: var(--primary);
 }
 
 .lynx-page-heading {
@@ -86,7 +84,7 @@
 
 .lynx-page-heading p {
   margin: 0;
-  color: #632b39;
+  color: var(--primary);
 }
 
 .lynx-page .college-carousel {
@@ -501,7 +499,7 @@
 }
 
 .lynx-page :is(a, button):focus-visible {
-  outline: 2px solid #632b39;
+  outline: 2px solid var(--primary);
   outline-offset: 4px;
 }
 
@@ -694,7 +692,7 @@
 .lynx-page button { font-family: inherit; cursor: pointer; }
 .lynx-page .lynx-page-heading h1 {
   margin: 0;
-  color: #632b39;
+  color: var(--primary);
   font: inherit;
 }
 .lynx-page .college-enter {

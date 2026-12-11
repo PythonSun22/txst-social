@@ -101,7 +101,7 @@ export default function CollegeMajorSetup() {
             </div>
           </fieldset>
           <p className="text-xs leading-5 text-muted-foreground">You’ll automatically follow your college’s community when you continue.</p>
-          <button type="submit" disabled={saving || !valid} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-[#681c20] disabled:opacity-60">
+          <button type="submit" disabled={saving || !valid} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-60">
             {saving ? "Saving…" : "Continue to profile"}
           </button>
         </form>}

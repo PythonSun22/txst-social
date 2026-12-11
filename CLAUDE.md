@@ -93,7 +93,7 @@ _Claude keeps this current — see above._
 **Working today:** health/profiles, Supabase existing-account login and identity,
 private image uploads with browser crop/resize, persistent General text/image/mixed
 posts, chronological cursor feed and authenticated persistent post likes/unlikes.
-Successful login and email-code confirmation open the ForAll feed; authenticated
+Successful login and email-code confirmation open the University feed; authenticated
 visitors to `/login` are redirected there (FR-01/02).
 After the private-username migration, newly confirmed accounts open a dedicated
 `/choose-username` page, then `/profile` after making their one permanent choice.
@@ -101,7 +101,7 @@ The ordinary profile editor cannot change usernames (FR-06).
 College pages (`/colleges`, `/colleges/[slug]`) read per-college feeds via
 `GET /posts?space=<slug>`; students can post into a college (`/submit?space=<slug>`),
 and the moderation worker screens General and college posts.
-ForAll moderation screens text/images in an opt-in background worker (FR-90–92).
+University moderation screens text/images in an opt-in background worker (FR-90–92).
 Image attachments are screened separately with the title/body; all must pass
 for publication, and the first flag blocks the whole post. Individual checks
 are retained by attachment position in the existing JSON audit.
@@ -152,7 +152,7 @@ context for next time. No match → add a new subsection (name from
 ### Sachin Pandey — xachin300@gmail.com
 
 - **Working on:** basic post search on `feature/search` (FR-80) — endpoint,
-  `/search/posts` page and a `PostSearch` box above the ForAll feed; pushed, PR into
+  `/search/posts` page and a `PostSearch` box above the University feed; pushed, PR into
   `dev` pending. The navbar is reserved for a later site-wide search. Also repo tooling
   and assistant context (`CLAUDE.md`, `AGENTS.md`).
 - **Notes for Claude:** a teammate owns the colleges/spaces work — don't touch

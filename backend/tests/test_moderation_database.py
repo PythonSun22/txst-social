@@ -168,7 +168,7 @@ class ModerationDatabaseTests(ImageDatabaseFixture):
             self.assertEqual(db.get(Post, newer).status, "pending")
             self.assertEqual(get_post(older, Response(), None, db).status, "approved")
             audit = db.scalar(select(ModerationCheck).where(ModerationCheck.post_id == older))
-            self.assertEqual((audit.decision, audit.attempt, audit.policy_version), ("allow", 1, "forall-any-flag-v1"))
+            self.assertEqual((audit.decision, audit.attempt, audit.policy_version), ("allow", 1, "university-any-flag-v1"))
             self.assertEqual(len(audit.content_hash), 64)
 
     def test_category_flag_blocks_all_images_and_stays_private(self):
@@ -197,7 +197,7 @@ class ModerationDatabaseTests(ImageDatabaseFixture):
             self.assertEqual(db.get(Post, identity).status, "approved")
             audit = db.scalar(select(ModerationCheck).where(ModerationCheck.post_id == identity))
             self.assertEqual(audit.decision, "allow")
-            self.assertEqual(audit.policy_version, "forall-context-recheck-v3")
+            self.assertEqual(audit.policy_version, "university-context-recheck-v3")
             self.assertTrue(audit.provider_result["categories"]["violence"])
             self.assertEqual(audit.provider_result["context_recheck"], context.model_dump())
 

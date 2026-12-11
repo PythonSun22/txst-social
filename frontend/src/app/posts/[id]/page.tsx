@@ -66,7 +66,7 @@ export default function PostDetail() {
 
   return (
     <>
-      <Link href="/" className="mb-4 inline-block text-sm text-primary underline">← Back to ForAll</Link>
+      <Link href="/" className="mb-4 inline-block text-sm text-primary underline">← Back to University</Link>
       {loading && <p role="status">Loading post…</p>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {post && <>

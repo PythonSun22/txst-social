@@ -72,7 +72,7 @@ export default function ProfileView({ profile, viewer, isOwn, posts: loadedPosts
         <div
           aria-hidden="true"
           className="relative h-40 overflow-hidden"
-          style={{ backgroundColor: profile.home_college?.accent_hex ?? "#501214" }}
+          style={{ backgroundColor: profile.home_college?.accent_hex ?? "var(--primary)" }}
         >
           {bannerUrl ? (
             <img src={bannerUrl} alt="" className="h-full w-full object-cover" />
