@@ -53,14 +53,14 @@ revisit one — several were argued through and closed deliberately.
 | Rule | Detail |
 |---|---|
 | **Upvotes only** | There is no downvote anywhere in this product. A like is the existence of a row. There is no `value` column holding `+1/-1`, and no score arithmetic. |
-| **General is a place** | It is a destination you post *to*. Each post belongs to exactly one space. ForAll initially shows General; its customized view combines selected destinations without changing where posts are stored. |
+| **General is a place** | It is a destination you post *to*. Each post belongs to exactly one space. University initially shows General; its customized view combines selected destinations without changing where posts are stored. |
 | **People and spaces can be followed** | A student can follow spaces and other active students. Student follows are one-way, with no friend requests. Migration `20261026000000_user_follows.sql` supersedes the original space-only FR-70 statement in the core migration. |
 | **One `spaces` table** | Campus, colleges and communities are one table with a `kind` enum, not three parallel tables. This is decision `[D-2]` and reversing it costs six tables and every feed query. |
 | **Supabase Auth owns identity** | We store no passwords. `public.profiles.id` **is** `auth.users.id`. |
 | **`txstate.edu` only** | Enforced in the database by a trigger on `auth.users`, not only in application code. |
 | **Private NetIDs** | New accounts receive a random provisional handle unrelated to the university email prefix. After verification, students choose their public username once on a dedicated page; the application does not permit later changes (FR-06). |
 | **Screening precedes publication** | A post exists as `pending` and is invisible to everyone but its author until the classifier approves it. Comments are not screened; they are created `approved`. |
-| **ForAll moderation is automatic** | By default, any overall/category flag blocks publication. An experimental backend-only local opt-in can recheck lower-score text `violence`, alone or paired with `harassment`, for a confirmed past-incident or ordinary animal context; it is off by default. Screening failures stay pending with bounded retries; no human-review dependency at this feed level (FR-90–92). |
+| **University moderation is automatic** | By default, any overall/category flag blocks publication. An experimental backend-only local opt-in can recheck lower-score text `violence`, alone or paired with `harassment`, for a confirmed past-incident or ordinary animal context; it is off by default. Screening failures stay pending with bounded retries; no human-review dependency at this feed level (FR-90–92). |
 | **Colleges are seeded** | Ten of them, inserted by migration. Users cannot create a college. |
 
 ---
@@ -173,7 +173,7 @@ Twenty tables of ours, plus Supabase's `auth.users` which we do not own.
   `image`). Text requires a body; images may also have text; legacy links use
   `url`. `submission_id` makes post-create retries idempotent per author.
   Moderation attempt counts, retry time, claim/lease and exhaustion fields make
-  committed pending rows a durable queue for the ForAll worker.
+  committed pending rows a durable queue for the University worker.
 - `post_media` — ordered `(post_id, position)` attachments referencing completed
   `image_uploads`, with object key and dimensions. A deferred database constraint
   requires media for image posts and forbids it for text/link posts. Nullable
@@ -260,7 +260,7 @@ pick one** — if a question depends on an open decision, say so.
 | `[D-1]` | Who owns authentication? | **Closed** — Supabase Auth. |
 | `[D-2]` | One `spaces` table or three? | **Closed** — one, with a `kind`. |
 | `[D-3]` | Comment tree as a materialised `ltree` path | Implemented, not yet reviewed by the team. |
-| `[D-4]` | What happens when the classifier does not answer? | **Resolved for new ForAll posts:** remain pending; default 3 total background attempts, with 30s/120s retry delays. Exhausted posts remain private and show a failure notice. Settings are configurable; editing remains future work; owner-requested screening retries are implemented below. See `docs/moderation.md`. |
+| `[D-4]` | What happens when the classifier does not answer? | **Resolved for new University posts:** remain pending; default 3 total background attempts, with 30s/120s retry delays. Exhausted posts remain private and show a failure notice. Settings are configurable; editing remains future work; owner-requested screening retries are implemented below. See `docs/moderation.md`. |
 | `[D-5]` | Colleges or departments? | **Open.** The seed holds the ten real colleges, so computer science shares a bucket with biology and maths. Per-department would be ~40–50 spaces. One `INSERT` to change; large effect on how the product feels. |
 
 ---
@@ -274,7 +274,7 @@ are version-controlled, and the full schema is merged into `dev`.
 Working endpoints today are `GET /health`, `GET /db-health`, `GET /profiles`,
 `GET /auth/me`, `PATCH /auth/me`, and `GET /profile/options`. `/login` signs
 existing users in through Supabase Auth and sends authenticated students to
-the ForAll feed at `/` after sign-in or email-code confirmation (FR-01/02).
+the University feed at `/` after sign-in or email-code confirmation (FR-01/02).
 New accounts instead open `/choose-username` after email confirmation. They must
 choose a unique public username, then select college, major and student level on `/choose-college`
 before continuing to `/profile`. The two components share `AccountSetupCard` for
@@ -308,7 +308,7 @@ action and UTC hour. Links open the relevant post or profile. Apply
 version resolves the collision with the post reports migration.
 `GET /search/posts` searches
 post titles with the feed's visibility rule and cursor (FR-80, FR-66); the
-box above the ForAll feed opens `/search/posts?q=…`. Post search still covers
+box above the University feed opens `/search/posts?q=…`. Post search still covers
 titles only; bodies and comments are not searched. `/search` is discovery search:
 typing searches students, colleges and community spaces, with an All/Students/
 Colleges/Spaces dropdown to narrow the query. Student results retain profile links;
@@ -330,19 +330,19 @@ tags, PNG paths and per-character transforms live in `frontend/src/lib/college-c
 Artwork is served from `frontend/public/colleges/`. Browsing does not change the
 student’s home college; the confirmation action opens the selected feed.
 The application and Colleges explorer use Arial with Helvetica and generic
-sans-serif fallbacks for body text and headings, with no external font downloads. The global GUI extends the explorer’s cream, maroon and gold palette
+sans-serif fallbacks for body text and headings, with no external font downloads. The global GUI uses a dark-to-light gray page background behind cream, maroon and gold surfaces,
 with rounded cards, stronger shadows and visible navigation/focus states; carousel
 layout and animation styles remain scoped to this page.
 It supports keyboard navigation, reduced motion and an explicit feed action. `POST /posts` takes an optional
 `space` slug (default `general`); a college page's Create post button opens
 `/submit?space=<slug>`. Post responses include `space_name`. The moderation worker
 screens General, college and community posts with the same publication rules.
-ForAll and college pages share `frontend/src/components/posts/SpaceFeed.tsx`.
+University and college pages share `frontend/src/components/posts/SpaceFeed.tsx`.
 Pass a space slug to reuse its loading, cursor pagination, error
 retries, Auth refresh and post-card actions (FR-13/60/66). Pages own headings,
 banners and Create post links; changing spaces resets the feed and cancels stale
 requests. This frontend refactor does not change stored post destinations.
-ForAll now offers a visible Newest first/Hot/Top dropdown (FR-61–63). FastAPI
+University now offers a visible Newest first/Hot/Top dropdown (FR-61–63). FastAPI
 sorts by creation time, stored `hot_rank`, or likes, with descending ID ties and
 a cursor for that ordering (FR-66). `FeedCustomizer.tsx` replaces the banner
 tagline with a checkbox dropdown: General first under Spaces, followed communities,
@@ -380,13 +380,14 @@ and profile membership reuse existing endpoints. Creation forms clear on account
 changes. No owner management/moderator controls are added in this slice.
 `/spaces/[slug]`
 renders community feeds; existing college URLs remain `/colleges/[slug]`.
-`AppShell.tsx` replaces the narrow root wrapper on ForAll and post-search results with a left
+`AppShell.tsx` replaces the narrow root wrapper on University and post-search results with a left
 `SpacesSidebar`, sticky on wide screens and collapsible above the feed below
-1280px. Equal outer grid columns keep the 48rem feed wrapper centered
+1200px on University and 1280px on post-search. Boko appears near the bottom of
+University's wide left sidebar below its panels. Equal outer grid columns keep the 48rem feed wrapper centered
 in the viewport independently of the left sidebar.
 The desktop sidebar is anchored to the left page padding with a 224px maximum
 width and compact spacing; it does not move the centered feed.
-ForAll and post-search also have a right `CollegesSidebar`, using the same white
+University and post-search also have a right `CollegesSidebar`, using the same white
 card/gold top. The profile's home college has a large shared icon and serif name;
 other followed colleges appear in a smaller independently scrolling list.
 Community-only Your Spaces on the left shows five rows before scrolling; college
@@ -394,7 +395,7 @@ follows live on the right. Both sidebars collapse above the feed on smaller scre
 All ten colleges have distinct shared SVG icons, also shown on `/colleges` and
 college follow rows. College pages expose the shared follow control; editing a
 profile reloads sidebar data so a changed home college appears immediately.
-ForAll, post-search, college and individual community feeds share the wider
+University, post-search, college and individual community feeds share the wider
 48rem maximum width; college pages do not add a second padded width wrapper.
 Individual college and space pages keep the centered wrapper without this sidebar.
 Sidebar lists use `SpaceList`'s compact variant: linked icon and name only,
@@ -424,7 +425,7 @@ permit approved icons on undeleted spaces; originals remain private. Cleanup
 protects live space references and queues detached/deleted-space icons.
 `SpaceAvatar` displays approved photos across cards, feeds, search and profile lists,
 falling back to built-in symbols. This slice adds no uploaded space banners.
-When explicitly enabled, the FastAPI lifespan starts a ForAll moderation worker
+When explicitly enabled, the FastAPI lifespan starts a University moderation worker
 (FR-90–92), selecting
 eligible pending posts oldest first, including the backlog. OpenAI screens
 title/body plus attached images; by default any flag blocks, otherwise the post
@@ -502,7 +503,7 @@ before testing persistence. Upload routes need no service-role key; the separate
 moderation worker needs backend-only elevated Storage access. See
 `docs/image-uploads.md` for setup, limitations and the post integration seam.
 
-Implemented slice: persistent General/ForAll posts with required titles,
+Implemented slice: persistent General posts with required titles,
 text only, images only, or text plus up to four ordered images. `post_media`
 replaces `posts.image_key`. Existing links remain readable. The main feed has
 no mock posts and uses cursor pagination, most recent first. Verified signed-in
@@ -626,7 +627,7 @@ correct answer.
 2. **There are no downvotes.** Suggesting a `value` column, a `votes` table, or
    score arithmetic contradicts a settled decision. A like is a row.
 3. **General is a posting destination.** It is one row in `spaces` with
-   `kind = 'campus'`. ForAll initially shows General, with a customized
+   `kind = 'campus'`. University initially shows General, with a customized
    view combining General and selected followed spaces/colleges.
 4. **Colleges, communities and General are one table.** Do not propose a
    `communities` table; `[D-2]` closed this.

@@ -215,7 +215,7 @@ belongs in these Auth settings; never put a service-role or secret key in a
 Open `/login` and sign in with an existing Texas State email/password account.
 The login page uses its own account branding and does not show the site navigation
 header; other pages retain that header. Successful sign-in or email-code
-confirmation opens the ForAll feed at `/` for completed profiles. Newly confirmed
+confirmation opens the University feed at `/` for completed profiles. Newly confirmed
 accounts open `/choose-username` first (FR-06). They must choose a unique public
 `@username` there; the random handle assigned at signup is only provisional.
 After saving, `/choose-college` uses the same background for a separate college
@@ -251,7 +251,7 @@ Public student discovery uses `GET /profiles/search?q=...` and
 `GET /profiles/{id}/followers` and `/following`. Verified active students can
 follow with `PUT /profiles/{id}/follow`; `DELETE` on that route unfollows.
 `GET /posts/user/{author_id}` supplies approved public posts for the profile.
-Search and profile reads expose public profile fields only. ForAll post author
+Search and profile reads expose public profile fields only. University post author
 names link to these profile pages. The top-bar search opens `/search`, where typing
 searches students, colleges and community spaces together. Its dropdown defaults
 to **All** and can restrict results to **Students**, **Colleges** or **Spaces**.
@@ -294,7 +294,7 @@ These tests mock Supabase Auth and database access. For a live smoke test, creat
 a new account, confirm its email, choose a unique username on the dedicated
 page, then select college, major and student level on `/choose-college`. Check that
 `/profile` opens with all three selections and its college appears in joined spaces.
-Existing completed accounts still open ForAll.
+Existing completed accounts still open University.
 Persistent posts, images and likes are described below.
 
 ### Image upload test (FR-02, FR-32, FR-90)
@@ -351,7 +351,7 @@ share an account limit of 10 per rolling minute and 40 per rolling hour across
 posts, profile photos and banners, with a shared 50 MB storage budget and at most
 10 unfinished uploads/jobs. Unused images are permanently removed after reference
 checks and retention periods; see [upload limits](docs/image-uploads.md#shared-account-upload-limits-fr-32). The same
-browser image editor used by `/upload-test` is embedded in the form. The ForAll
+browser image editor used by `/upload-test` is embedded in the form. The University
 feed defaults to General alone, newest first, with Hot and Top sorting and cursor
 pagination. Customize your feed offers checkboxes grouped as Spaces (General
 plus followed communities) and Colleges (the main college and followed colleges). Apply combines the
@@ -364,7 +364,7 @@ Signed-in verified students can like a post and click again to remove the like.
 Both post and like state survive refresh.
 
 New posts are **pending and visible only to their author** until moderation
-approves them. The ForAll worker now screens title/body and images automatically:
+approves them. The University worker now screens title/body and images automatically:
 any flag blocks; failures stay pending, with 3 total attempts by default.
 After exhaustion the author sees a failure message; no human review is required.
 Apply `20260926000000_automatic_post_moderation.sql` through the normal migration
@@ -386,7 +386,7 @@ already has this and the branding migration under the explicitly authorized
 
 ### Spaces and persistent follows (FR-24, FR-70–73)
 
-The left sidebar appears on ForAll and post-search results; individual college
+The left sidebar appears on University and post-search results; individual college
 and space pages do not show it. The feed keeps its centered 48rem maximum width,
 with the sidebar in a separate left column. **Your Spaces** appears above
 **Suggested Spaces**, with up to five joined community rows visible before scrolling. A matching
@@ -466,7 +466,7 @@ no input causes an error. The substring part scans titles; a `pg_trgm` index
 Visibility is the same as the feed: approved posts, plus the caller's own
 pending posts. The response is the feed's `{ items, next_cursor }` shape.
 
-A search box above the ForAll feed opens `/search/posts?q=…` (`/search` searches students, colleges and spaces); an empty search clears results. Post bodies, space names, comments,
+A search box above the University feed opens `/search/posts?q=…` (`/search` searches students, colleges and spaces); an empty search clears results. Post bodies, space names, comments,
 typo tolerance and relevance ranking are not supported yet; see `docs/PLAN.md`.
 
 ### Reports and appeals (FR-93, FR-96, FR-97, FR-98)

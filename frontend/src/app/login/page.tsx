@@ -21,7 +21,7 @@ export default function LoginPage() {
           </h1>
         </div>
 
-        <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card shadow-[0_24px_70px_-42px_rgba(80,18,20,0.55)]">
+        <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card shadow-[0_24px_70px_-42px_var(--primary-shadow)]">
           <div className="relative isolate overflow-hidden bg-primary px-6 py-6 text-white sm:px-8">
             <div aria-hidden="true" className="absolute -right-10 -top-20 h-48 w-48 rounded-full border border-white/10" />
             <div aria-hidden="true" className="absolute -right-3 -top-12 h-40 w-40 rounded-full border border-white/10" />

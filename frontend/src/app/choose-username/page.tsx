@@ -82,7 +82,7 @@ export default function ChooseUsernamePage() {
               </div>
               <p className="mt-2 text-xs text-muted-foreground">3–20 letters, numbers, or underscores.</p>
             </div>
-            <button type="submit" disabled={saving} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-[#681c20] disabled:opacity-60">
+            <button type="submit" disabled={saving} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-60">
               {saving ? "Saving…" : "Continue to college"}
             </button>
           </form>

@@ -146,7 +146,7 @@ export default function CollegeCarousel() {
 
   return (
     <div className="lynx-page">
-      <header className="lynx-header"><Link href="/" className="lynx-wordmark" aria-label="TXST Lynx"><span className="lynx-symbol">✳</span> TXST<span>LYNX</span><sup>β</sup></Link><span className="lynx-header-note">A CAMPUS OF POSSIBILITIES.</span><Link className="lynx-back" href="/">Back to ForAll <span>↗</span></Link></header>
+      <header className="lynx-header"><Link href="/" className="lynx-wordmark" aria-label="TXST Lynx"><span className="lynx-symbol">✳</span> TXST<span>LYNX</span><sup>β</sup></Link><span className="lynx-header-note">A CAMPUS OF POSSIBILITIES.</span><Link className="lynx-back" href="/">Back to University <span>↗</span></Link></header>
       <div className="lynx-page-heading"><h1>YOUR PEOPLE. YOUR PLACE.</h1><span>01 — EXPLORE THE COLLEGES</span></div>
       <section className="college-carousel" ref={scope} aria-roledescription="carousel" aria-label="Explore Texas State colleges" onPointerMove={moveParallax} onPointerLeave={resetParallax} style={{ '--college-accent': colleges[0].color, '--college-glow': colleges[0].glow, '--college-dark': colleges[0].dark, '--previous-college-dark': colleges[(index + colleges.length - 1) % colleges.length].dark } as CSSProperties}>
         <div className="college-atmosphere" aria-hidden="true"><div className="college-diagonal college-panel-main" /><div className="college-diagonal college-panel-edge" /><div className="college-halo" /><div className="college-orbit orbit-one" /><div className="college-orbit orbit-two" /><div className="college-grid" /></div>

@@ -13,7 +13,7 @@ inline image bytes, so loopback signed URLs are no longer a blocker.
 without FastAPI or a database connection. The API now starts
 `backend/moderation/worker.py` in a background thread (FR-90–92).
 
-`POST /posts` saves General/ForAll and college posts as author-visible `pending`.
+`POST /posts` saves General and college posts as author-visible `pending`.
 The committed post row is its durable queue entry. The worker screens eligible
 posts, including the existing pending backlog, and saves `approved` or `blocked`
 plus a moderation audit in one transaction. By default, any overall or category
@@ -78,7 +78,7 @@ current college-project scope must not depend on a staffed platform admin or
 human-review queue. This baseline supersedes the human-review recommendations
 in the historical suggestions below for the current scope.
 
-**Current scope:** screening and publication for General/ForAll, college and community
+**Current scope:** screening and publication for General, college and community
 feeds, including their backlog of pending posts. Automated user-report handling
 is recorded here for later work.
 Community feeds now share the existing post-screening worker. Human moderation
@@ -136,7 +136,7 @@ for this automated scope.
 
 ### Processing order and retries
 
-The ForAll worker selects eligible pending posts by `created_at ASC, id ASC`.
+The University worker selects eligible pending posts by `created_at ASC, id ASC`.
 This includes existing pending posts. Each API process runs one worker, and
 database row locks with `SKIP LOCKED` prevent competing processes from claiming
 the same live job. The worker runs only while FastAPI is running.
@@ -189,7 +189,7 @@ only for text posts. Images and links keep their existing behavior. The default
 remains the any-flag rule. `backend/moderation/context.py` contains the shared
 rule used by the worker and evaluator. The audit records the first result, the
 second decision and reason code, and policy version
-`forall-context-recheck-v3` for the current rule. The ceilings were
+`university-context-recheck-v3` for the current rule. The ceilings were
 chosen to test a candidate, not calibrated as a safe production threshold.
 The context instructions explicitly distinguish a completed past incident,
 including another person's aggression or quoted profanity, from a current
@@ -406,7 +406,7 @@ also records dependency metadata so teammates can reproduce the installation.
 One SDK request uses a 10-second network timeout with automatic retries disabled.
 This bounds a network operation, not total job duration. Publication does not
 wait inside `POST /posts`; [D-4] is pending plus bounded background retries for
-this ForAll slice.
+this University slice.
 
 An image post can now make up to ten sequential moderation requests, in addition
 to signing its attachments, so it can take longer than a text-only post. The
@@ -473,7 +473,7 @@ Reference: [OpenAI error codes](https://developers.openai.com/api/docs/guides/er
 
 Automated reports, comments, subcommunity review, editing, profanity rules,
 evaluation datasets and recovery after exhaustion remain future work. There is
-no human review dependency in the implemented ForAll scope.
+no human review dependency in the implemented University scope.
 
 Reference: [official OpenAI moderation documentation](https://developers.openai.com/api/docs/guides/moderation).
 

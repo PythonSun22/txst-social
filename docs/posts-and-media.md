@@ -4,7 +4,7 @@
 
 # Persistent posts and reusable images
 
-The ForAll feed initially reads General posts alone, newest first, with Hot and Top
+The University feed initially reads General posts alone, newest first, with Hot and Top
 available from the sort dropdown. Customize your feed combines checkbox-selected
 sources: General and followed communities under Spaces, then the main college and followed Colleges.
 Only General is selected initially. The main college remains available as an unchecked option;

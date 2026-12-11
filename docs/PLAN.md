@@ -115,7 +115,7 @@ app database at the user's request; remote deployment remains pending.
    After success, open `/choose-college`, a separate component sharing the same
    setup background. Save required college, major and student level choices and
    join its college in one transaction, then open `/profile`. All three fields remain editable.
-   Incomplete sign-ins resume the appropriate step; completed sign-ins open ForAll.
+   Incomplete sign-ins resume the appropriate step; completed sign-ins open University.
 4. Hide the application header on the choice page, update feature documentation,
    and run focused backend/frontend checks.
 
@@ -147,7 +147,7 @@ so this pass is an endpoint and a page — no schema change.
 4. Wire `search_router` into `main.py`; add offline tests in
    `backend/tests/test_search.py` mirroring `test_posts.py`.
 5. **Frontend:** `lib/search.ts`, a `/search/posts?q=` page (results + Load more; `/search` is student search),
-   and a `PostSearch` box above the ForAll feed and on the results page. The
+   and a `PostSearch` box above the University feed and on the results page. The
    navbar is kept free for a future site-wide search.
 6. An empty search submits and clears results (the box is not `required`).
 7. Update README endpoints, AGENTS.md §7 and CLAUDE.md status.
@@ -176,7 +176,7 @@ Implemented. Frontend lint, all 22 tests, and the production build passed.
 
 ### Login completion and confirmation copy (FR-01, FR-02)
 
-1. Redirect successful password sign-ins and email-code confirmations to the ForAll feed at `/`.
+1. Redirect successful password sign-ins and email-code confirmations to the University feed at `/`.
 2. Redirect authenticated visitors who open `/login`; show only a brief transition state while navigation completes.
 3. Remove the duplicate confirmation notice and "One more step" while keeping the destination email, code field, and spam-folder guidance.
 4. Update the auth-flow documentation and run frontend checks.
@@ -213,7 +213,7 @@ operations, local loopback image handoff, frontend changes, and retry tooling.
 
 ### Remaining moderation work
 
-General/ForAll posts start private and pending. The opt-in worker screens them
+General posts start private and pending. The opt-in worker screens them
 and publishes only an approved result; failed screening retries with a limit.
 A separate, disabled-by-default local text recheck is being evaluated for
 contextual false positives. Comments and user reports are later work.
@@ -246,7 +246,7 @@ UI must support at least 8 levels), FR-43 (soft delete), FR-45/FR-50/FR-51
 (comment likes — upvote only, same as posts), FR-90 (screening applies to posts only — see below).
 
 **Moderation stance:** comments are **not screened**. They are created
-`approved` and are visible to everyone immediately. The ForAll worker screens
+`approved` and are visible to everyone immediately. The University worker screens
 posts only (FR-90–92). Comments use the same read rule as `posts/routes.py`'s
 `visible_to()` — `approved` or the caller's own — so a comment later set to
 `blocked`/`removed` (FR-93) is hidden from others.

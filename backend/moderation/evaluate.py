@@ -1,4 +1,4 @@
-"""Offline-in-app comparison of a contextual check with the current ForAll rule.
+"""Offline-in-app comparison of a contextual check with the current University rule.
 
 This script calls OpenAI only when --live is passed. It never opens the app
 database or changes a post. The worker uses the same candidate rule only when

@@ -1,4 +1,4 @@
-"""FR-90–92: durable, oldest-first ForAll screening with bounded retries.
+"""FR-90–92: durable, oldest-first University screening with bounded retries.
 
 Posts are committed before this worker can see them. Attempts and leases survive
 restarts; only the current claim may atomically publish a result and its audit.
@@ -23,8 +23,8 @@ from images.worker_storage import image_data_url, read_image
 from worker_control import WorkerControl, credential_error
 
 logger = logging.getLogger(__name__)
-POLICY_VERSION = "forall-any-flag-v1"
-CONTEXT_POLICY_VERSION = "forall-context-recheck-v3"
+POLICY_VERSION = "university-any-flag-v1"
+CONTEXT_POLICY_VERSION = "university-context-recheck-v3"
 LEASE_SECONDS = 300
 
 

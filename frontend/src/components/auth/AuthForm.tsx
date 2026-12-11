@@ -9,7 +9,7 @@ import { getCurrentProfile, getProfileSetupPath, type CurrentProfile } from "@/l
 type Mode = "signin" | "signup" | "confirm";
 
 const fieldClassName = "mt-2 block w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/10";
-const primaryButtonClassName = "flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#681c20] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
+const primaryButtonClassName = "flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
 
 function describeAuthError(cause: unknown, mode: Mode): string {
   if (cause instanceof AuthError) {
@@ -155,7 +155,7 @@ export default function AuthForm() {
       {loading || profile ? (
         <div role="status" className="flex min-h-44 items-center gap-3 text-sm text-muted-foreground">
           <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-          {profile ? (!profile.username_chosen ? "Opening username setup…" : !profile.academic_setup_completed ? "Opening college setup…" : "Opening ForAll…") : "Loading your account…"}
+          {profile ? (!profile.username_chosen ? "Opening username setup…" : !profile.academic_setup_completed ? "Opening college setup…" : "Opening University…") : "Loading your account…"}
         </div>
       ) : mode === "confirm" ? (
         <form onSubmit={submit} className="space-y-6">

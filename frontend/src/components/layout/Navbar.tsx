@@ -9,7 +9,7 @@ import { getSupabase } from "@/lib/supabase";
 import { getCurrentProfile, type CurrentProfile } from "@/lib/profiles";
 
 const links = [
-  { href: "/", label: "ForAll" },
+  { href: "/", label: "University" },
   { href: "/colleges", label: "Colleges" },
   { href: "/spaces", label: "Spaces" },
   { href: "/profile", label: "Profile" },
@@ -69,7 +69,7 @@ function NavigationRibbon({ pathname }: { pathname: string }) {
           </span>
         </Link>
 
-        <ul className="order-last flex w-full items-center gap-1 overflow-x-auto py-1 sm:order-none sm:w-auto">
+        <ul className="order-last flex w-full items-center gap-1 overflow-x-auto p-2 sm:order-none sm:w-auto">
           {links.map((link) => (
             <li key={link.href}>
               <Link
@@ -91,6 +91,7 @@ function NavigationRibbon({ pathname }: { pathname: string }) {
         </Link>
 
         <div className="relative ml-auto flex shrink-0 items-center gap-3">
+          <span aria-hidden="true" className="site-nav-slashes" />
           <NotificationBell key={profile?.id ?? "signed-out"} signedIn={Boolean(profile)} />
           <Link
             href={profile ? "/profile" : "/login"}

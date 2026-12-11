@@ -112,7 +112,7 @@ test("the dropdown supports Escape and loading/error feedback", async () => {
   assert.equal(retried, true);
 });
 
-test("ForAll applies selections, prunes unfollows, preserves refreshes and resets on account changes", async () => {
+test("University applies selections, prunes unfollows, preserves refreshes and resets on account changes", async () => {
   let state = { accountId: "student-a", spaces: [gaming, business], loading: false, error: "", reload() {} };
   const h = await harness("../src/app/page.tsx", {
     "next/link": { __esModule: true, default: "Link" },

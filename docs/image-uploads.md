@@ -154,7 +154,7 @@ are owner-only. No Storage URL is persisted on the profile.
 An uploaded file is **not approved content** (FR-90). Upload previews are issued
 only to the owner. Post previews additionally allow readers of approved posts.
 Both return expiring bearer URLs valid for five minutes. Newly submitted posts
-remain author-visible pending until the ForAll worker screens text and images.
+remain author-visible pending until the University worker screens text and images.
 Failures stay pending with bounded retries under [D-4].
 
 The transfer-completion endpoint itself is not an image sanitizer. Browser signature and

@@ -35,7 +35,7 @@ function HomeFeed() {
     <>
       <section className="feed-intro" aria-labelledby="feed-heading">
         <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#f2d492]">Texas State · Campus-wide</p>
-        <h1 id="feed-heading" className="font-serif text-5xl font-bold tracking-tight">ForAll<span className="text-[#f2d492]">.</span></h1>
+        <h1 id="feed-heading" className="font-serif text-5xl font-bold tracking-tight">University<span className="text-[#f2d492]">.</span></h1>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <FeedCustomizer spaces={spaces} homeCollegeId={profile?.home_college_id} selected={selected} onApply={setSelected} loading={loading} error={error} onRetry={reload} />
           <FeedSortDropdown value={sort} onChange={setSort} />
